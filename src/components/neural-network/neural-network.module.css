@@ -1,0 +1,48 @@
+.root {
+  --nn-ink: hsl(var(--foreground));
+  --nn-muted: hsl(var(--muted-foreground));
+  --nn-line: hsl(var(--border));
+  --nn-forward: hsl(var(--chart-3));
+  --nn-backward: hsl(var(--chart-2));
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 32px 0;
+  color: var(--nn-ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.title { margin: 0; font-size: 16px; font-weight: 500; }
+.caption { margin: 0; color: var(--nn-muted); font-size: 12px; }
+.controls, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.field { display: inline-flex; align-items: center; gap: 8px; }
+.select, .button {
+  border: 1px solid var(--nn-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nn-ink);
+  font: inherit;
+  padding: 4px 8px;
+}
+.select { max-width: 100%; background: hsl(var(--background)); }
+.button { cursor: pointer; font-size: 12px; white-space: nowrap; }
+.button:hover { background: hsl(var(--muted)); }
+.button[aria-expanded="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.button:focus-visible, .select:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+.overview { position: relative; min-width: 0; }
+.heading { position: absolute; transform: translateX(-50%); }
+.diagram { display: block; width: 100%; overflow: visible; font-variant-numeric: tabular-nums; }
+.diagram text { fill: var(--nn-ink); font-size: 12px; }
+.diagram .hint { fill: var(--nn-muted); font-size: 11px; }
+.detail { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--nn-line); min-width: 0; }
+.detailHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.detailTitle { margin: 0; font-weight: 500; }
+.formula { margin: 0; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tableWrapper { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--nn-line); font-weight: 400; }
+.table th { color: var(--nn-muted); }
+.table th:first-child, .table td:first-child { text-align: left; }
+.result { display: flex; flex-wrap: wrap; gap: 8px 24px; font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .button, .select { min-height: 44px; } }
