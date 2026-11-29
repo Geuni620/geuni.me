@@ -16,6 +16,7 @@ import {
   type Step,
   type Subject,
 } from "./model";
+import { StepExplanation } from "./step-explanation";
 import styles from "./neural-network.module.css";
 
 type Example = ReturnType<typeof calculateExample>;
@@ -132,7 +133,7 @@ function StepCalculation({
     case 4:
       return (
         <p className={styles.formula}>
-          L = −ln({number(r.probabilities[0])}) = {number(r.loss)}
+          L = −ln({number(r.probabilities[0], 6)}) ≈ {number(r.loss)}
           <br />
           정답 표시 1을 ln에 넣는 것이 아니라, 정답에 준 확률을 넣습니다.
         </p>
@@ -250,6 +251,10 @@ function NetworkDiagram({
     { step: 3, x: pos.p, top: small ? 400 : 0 },
     { step: 4, x: pos.l, top: small ? 400 : 0 },
   ];
+  const nodeTarget = (step: Step) => ({
+    className: styles.node,
+    onClick: () => onSelect(step),
+  });
 
   const text = (x: number, y: number, content: string, hint = false) => (
     <text
@@ -360,18 +365,20 @@ function NetworkDiagram({
           </g>
         ))}
         {embeddingY.map((y, i) => (
-          <g key={`embedding-${i}`}>
+          <g key={`embedding-${i}`} {...nodeTarget(0)}>
             {circle(pos.e, y, 18, 0)}
             {text(pos.e, y + 4, number(r.x[i], 2))}
           </g>
         ))}
         {text(pos.e, small ? 323 : 345, "x = [e₁; e₂]", true)}
-        {circle(pos.h, cy, 35, 1)}
-        {text(pos.h, cy - 9, "Σ + b₁")}
-        {text(pos.h, cy + 14, "tanh")}
-        {text(pos.h, cy + 61, `h = ${number(r.h, 3)}`)}
-        {text(pos.h, cy + 82, "a = xW₁ + b₁", true)}
-        {text(pos.h, cy + 100, "h = tanh(a)", true)}
+        <g {...nodeTarget(1)}>
+          {circle(pos.h, cy, 35, 1)}
+          {text(pos.h, cy - 9, "Σ + b₁")}
+          {text(pos.h, cy + 14, "tanh")}
+          {text(pos.h, cy + 61, `h = ${number(r.h, 3)}`)}
+          {text(pos.h, cy + 82, "a = xW₁ + b₁", true)}
+          {text(pos.h, cy + 100, "h = tanh(a)", true)}
+        </g>
         {small ? (
           <>
             <path
@@ -394,7 +401,7 @@ function NetworkDiagram({
           ))
         )}
         {outputY.map((y, i) => (
-          <g key={`output-${i}`}>
+          <g key={`output-${i}`} {...nodeTarget(2)}>
             {circle(pos.z, y, 28, 2)}
             {text(pos.z, y - 7, `z${i + 1}`)}
             {text(pos.z, y + 13, number(r.z[i], 3))}
@@ -413,15 +420,17 @@ function NetworkDiagram({
             )}
           </g>
         ))}
-        {box(pos.p - 42, outputY[0] - 44, 84, outputY[1] - outputY[0] + 88)}
-        {outputY.map((y, i) => (
-          <g key={`probability-${i}`}>
-            {text(pos.p, y - 7, `p${i + 1}`)}
-            {text(pos.p, y + 15, percent(r.probabilities[i]))}
-          </g>
-        ))}
-        {text(pos.p, middle - 5, "exp → ÷ 합")}
-        {text(pos.p, middle + 16, "합계 100%", true)}
+        <g {...nodeTarget(3)}>
+          {box(pos.p - 42, outputY[0] - 44, 84, outputY[1] - outputY[0] + 88)}
+          {outputY.map((y, i) => (
+            <g key={`probability-${i}`}>
+              {text(pos.p, y - 7, `p${i + 1}`)}
+              {text(pos.p, y + 15, percent(r.probabilities[i]))}
+            </g>
+          ))}
+          {text(pos.p, middle - 5, "exp → ÷ 합")}
+          {text(pos.p, middle + 16, "합계 100%", true)}
+        </g>
         {arrow(
           small ? pos.p - 42 : pos.p + 42,
           outputY[0],
@@ -429,10 +438,12 @@ function NetworkDiagram({
           lossY,
           selected === 4,
         )}
-        {circle(pos.l, lossY, 30, 4)}
-        {text(pos.l, lossY - 8, "−ln(p₁)")}
-        {text(pos.l, lossY + 14, number(r.loss, 3))}
-        {text(pos.l, lossY - 56, "정답: 좋아해", true)}
+        <g {...nodeTarget(4)}>
+          {circle(pos.l, lossY, 30, 4)}
+          {text(pos.l, lossY - 8, "−ln(p₁)")}
+          {text(pos.l, lossY + 14, number(r.loss, 3))}
+          {text(pos.l, lossY - 56, "정답: 좋아해", true)}
+        </g>
         <path
           d={reversePath}
           fill="none"
@@ -470,10 +481,24 @@ export function NeuralNetwork() {
   const [selected, setSelected] = useState<Step | null>(null);
   const [width, setWidth] = useState(624);
   const root = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLElement>(null);
   const uniqueId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = `neural-network-${uniqueId}`;
   const detailId = `${id}-detail`;
   const example = calculateExample(subject, object);
+  const activeStep = selected === null ? null : STEPS[selected];
+  const calculation = activeStep && selected !== null && (
+    <>
+      <p className={styles.formula}>{activeStep.formula}</p>
+      <p className={styles.caption}>{activeStep.description}</p>
+      <StepCalculation
+        step={selected}
+        example={example}
+        subject={subject}
+        object={object}
+      />
+    </>
+  );
 
   useEffect(() => {
     const element = root.current;
@@ -485,8 +510,25 @@ export function NeuralNetwork() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const panel = detail.current;
+    if (selected !== null && selected < 5 && panel) {
+      const { top } = panel.getBoundingClientRect();
+      if (top > window.innerHeight - 120) {
+        panel.scrollIntoView({ block: "start" });
+      }
+    }
+  }, [selected]);
+
   function selectStep(step: Step) {
     setSelected((current) => (current === step ? null : step));
+  }
+
+  function closeStep() {
+    root.current
+      ?.querySelector<HTMLButtonElement>(`button[aria-controls="${detailId}"][aria-expanded="true"]`)
+      ?.focus();
+    setSelected(null);
   }
 
   return (
@@ -547,29 +589,50 @@ export function NeuralNetwork() {
         ))}
         <span className={styles.caption}>θ ← θ − η∇L → 다시 순방향</span>
       </div>
-      <section id={detailId} hidden={selected === null}>
-        {selected !== null && (
+      <section
+        ref={detail}
+        id={detailId}
+        className={styles.detailRegion}
+        aria-labelledby={`${detailId}-title`}
+        hidden={selected === null}
+      >
+        {selected !== null && activeStep && (
           <div className={styles.detail}>
             <div className={styles.detailHeader}>
-              <p className={styles.detailTitle}>
-                {STEPS[selected].label} · {STEPS[selected].title}
-              </p>
+              <h3 className={styles.detailTitle}>
+                <span id={`${detailId}-title`}>
+                  {activeStep.label}
+                  {"title" in activeStep && ` · ${activeStep.title}`}
+                </span>
+              </h3>
               <button
                 className={styles.button}
                 type="button"
-                onClick={() => setSelected(null)}
+                onClick={closeStep}
               >
                 접기
               </button>
             </div>
-            <p className={styles.formula}>{STEPS[selected].formula}</p>
-            <p className={styles.caption}>{STEPS[selected].description}</p>
-            <StepCalculation
-              step={selected}
-              example={example}
-              subject={subject}
-              object={object}
-            />
+            {selected < 5 ? (
+              <>
+                <div className={styles.explanation}>
+                  <StepExplanation
+                    step={selected}
+                    prediction={example.prediction}
+                    subject={subject}
+                    object={object}
+                  />
+                </div>
+                {selected === 4 ? (
+                  calculation
+                ) : (
+                  <details key={selected} className={styles.calculationDetails}>
+                    <summary>계산 자세히 보기</summary>
+                    <div className={styles.calculation}>{calculation}</div>
+                  </details>
+                )}
+              </>
+            ) : calculation}
           </div>
         )}
       </section>

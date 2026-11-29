@@ -35,9 +35,15 @@
 .diagram { display: block; width: 100%; overflow: visible; font-variant-numeric: tabular-nums; }
 .diagram text { fill: var(--nn-ink); font-size: 12px; }
 .diagram .hint { fill: var(--nn-muted); font-size: 11px; }
+.node { cursor: pointer; }
+.detailRegion { scroll-margin-top: 20px; }
 .detail { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--nn-line); min-width: 0; }
 .detailHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .detailTitle { margin: 0; font-weight: 500; }
+.explanation, .calculation { display: grid; gap: 8px; }
+.explanation p { margin: 0; }
+.calculationDetails summary { cursor: pointer; color: var(--nn-muted); }
+.calculation { margin-top: 12px; }
 .formula { margin: 0; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tableWrapper { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }

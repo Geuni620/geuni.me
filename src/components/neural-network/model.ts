@@ -80,11 +80,11 @@ export const number = (value: number, digits = 4) =>
 export const percent = (value: number) => `${(value * 100).toFixed(2)}%`;
 
 export const STEPS = [
-  { label: "① 임베딩", title: "단어를 숫자 벡터로", formula: "e = E[단어 ID],  x = [e₁; e₂]", description: "E는 임베딩표입니다. 각 단어의 행을 찾아 두 벡터를 이어 붙입니다." },
-  { label: "② 은닉", title: "곱하고 더한 뒤 활성화", formula: "a = xW₁ + b₁,  h = tanh(a)", description: "W₁은 연결의 가중치, b₁은 편향입니다. tanh는 합산 결과를 −1~1 사이의 값으로 바꿉니다." },
-  { label: "③ 출력", title: "후보마다 점수 계산", formula: "z = hW₂ + b₂", description: "같은 은닉값에 후보별 가중치와 편향을 적용합니다. z는 아직 확률이 아닌 점수입니다." },
-  { label: "④ Softmax", title: "점수를 확률로", formula: "pᵢ = exp(zᵢ) / Σⱼ exp(zⱼ)", description: "각 지수값을 전체 합으로 나눕니다. 두 후보의 확률 합은 100%입니다." },
-  { label: "⑤ Loss", title: "정답 확률을 채점", formula: "L = −Σᵢ yᵢ ln(pᵢ) = −ln(p정답)", description: "정답은 ‘좋아해’, 정답 표시는 y = [1, 0]입니다. 정답 확률이 높을수록 Loss는 낮습니다." },
+  { label: "1. 임베딩", formula: "e = E[단어 ID],  x = [e₁; e₂]", description: "E는 임베딩표입니다. 각 단어의 행을 찾아 두 벡터를 이어 붙입니다." },
+  { label: "2. 은닉", formula: "a = xW₁ + b₁,  h = tanh(a)", description: "W₁은 연결의 가중치, b₁은 편향입니다. tanh는 합산 결과를 −1~1 사이의 값으로 바꿉니다." },
+  { label: "3. 출력", formula: "z = hW₂ + b₂", description: "같은 은닉값에 후보별 가중치와 편향을 적용합니다. z는 후보마다 계산하는 점수입니다." },
+  { label: "4. Softmax", formula: "pᵢ = exp(zᵢ) / Σⱼ exp(zⱼ)", description: "각 지수값을 전체 합으로 나눕니다. 두 후보의 확률 합은 100%입니다." },
+  { label: "5. Loss", formula: "L = −Σᵢ yᵢ ln(pᵢ) = −ln(p정답)", description: "정답은 ‘좋아해’, 정답 표시는 y = [1, 0]입니다. 정답 확률이 높을수록 Loss는 낮습니다." },
   { label: "⑥ ← 역전파", title: "반대 방향으로 기울기 계산", formula: "δz = p − y,  δa = (δz W₂ᵀ) × (1 − h²)", description: "기울기는 값을 조금 키울 때 Loss가 변하는 방향과 크기입니다. 이 단계는 계산만 하며 아직 값을 바꾸지 않습니다." },
   { label: "⑦ 가중치 갱신", title: "기울기 반대로 한 번 이동", formula: "θ새값 = θ − η × ∂L/∂θ", description: "θ는 임베딩·가중치·편향, η는 학습률 0.1입니다. 모두 갱신한 뒤 같은 입력을 다시 계산합니다." },
 ] as const;
