@@ -1,0 +1,164 @@
+.figure {
+  --diagram-line: hsl(var(--border));
+  --diagram-accent: hsl(var(--chart-2));
+  --diagram-muted: hsl(var(--muted-foreground));
+  margin: 24px 0;
+  min-width: 0;
+  color: hsl(var(--foreground));
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--diagram-line);
+  border-radius: var(--radius);
+}
+
+.panel h3 {
+  margin: 0 0 10px;
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.positions {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.positions span {
+  padding: 3px 0;
+  border: 1px solid var(--diagram-line);
+  border-radius: 3px;
+}
+
+.vector .positions {
+  gap: 0;
+  border: 1px solid var(--diagram-accent);
+  border-radius: 4px;
+  background: hsl(var(--chart-2) / 0.12);
+}
+
+.vector .positions span {
+  border: 0;
+}
+
+.detail {
+  margin: 8px 0 0;
+  color: var(--diagram-muted);
+  font-size: 12px;
+}
+
+.panel pre {
+  margin: 12px 0 0;
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: hsl(var(--muted));
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.threadLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--diagram-muted);
+  font-size: 12px;
+}
+
+.forkJoin {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+}
+
+.junction {
+  display: grid;
+  place-items: center;
+  padding: 8px clamp(8px, 2.5vw, 20px);
+  border: 1px solid var(--diagram-line);
+  border-radius: var(--radius);
+  background: hsl(var(--muted));
+  font-size: 12px;
+}
+
+.lanes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+}
+
+.lanes li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--diagram-accent);
+  font-size: 12px;
+}
+
+.benchmarkTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.benchmarkBars {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benchmarkLabel,
+.benchmarkAxis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.benchmarkTrack {
+  height: 10px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: hsl(var(--muted));
+}
+
+.benchmarkTrack > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--diagram-accent);
+}
+
+.benchmarkBars li + li .benchmarkTrack > div {
+  background: hsl(var(--chart-3));
+}
+
+.benchmarkAxis {
+  margin-top: 4px;
+  color: var(--diagram-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
