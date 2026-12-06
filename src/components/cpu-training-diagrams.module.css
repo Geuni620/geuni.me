@@ -112,6 +112,51 @@
   font-size: 12px;
 }
 
+.benchmarkTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.benchmarkBars {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benchmarkLabel,
+.benchmarkAxis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.benchmarkTrack {
+  height: 10px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: hsl(var(--muted));
+}
+
+.benchmarkTrack > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--diagram-accent);
+}
+
+.benchmarkBars li + li .benchmarkTrack > div {
+  background: hsl(var(--chart-3));
+}
+
+.benchmarkAxis {
+  margin-top: 4px;
+  color: var(--diagram-muted);
+  font-size: 12px;
+}
+
 @media (max-width: 640px) {
   .comparison {
     grid-template-columns: minmax(0, 1fr);

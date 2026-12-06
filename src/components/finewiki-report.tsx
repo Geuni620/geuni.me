@@ -18,6 +18,16 @@ const reports = {
     title: "FineWiki 사전 크기별 토큰 커버리지와 문장 유지율 막대 그래프",
     initialHeight: 390,
   },
+  trainingLoss: {
+    path: "/reports/finewiki-training-loss.html",
+    title: "NPLM 훈련·검증 Loss",
+    initialHeight: 340,
+  },
+  generationExamples: {
+    path: "/reports/finewiki-generation-examples.html",
+    title: "NPLM 문단 생성 예시",
+    initialHeight: 460,
+  },
 };
 
 type ReportMessage = {
