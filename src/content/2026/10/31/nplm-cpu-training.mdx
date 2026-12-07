@@ -6,12 +6,18 @@ summary: "AI를 이용해서 AI를 만들어보기"
 ---
 
 import { NeuralNetwork } from "@/components/neural-network";
-import { FineWikiReport } from "@/components/finewiki-report";
 import {
   CpuGpuTrainingComparison,
   OpenMpForkJoin,
   SimdComparison,
 } from "@/components/cpu-training-diagrams";
+import { TokenFrequencyChart } from "./token-frequency-chart";
+import {
+  VocabularyCoverageBars,
+  VocabularyCoverageCurve,
+} from "./vocabulary-coverage-chart";
+import { TrainingLossChart } from "./training-loss-chart";
+import { GenerationExamples } from "./generation-examples";
 
 어느 순간부터 AI를 이용해서 Claude, ChatGPT, 그 이상을 하는게 불가능한게 아닐까하는 생각이 들었다.
 
@@ -65,7 +71,7 @@ import {
 Kiwi 형태소 분석기로 문장을 형태소 단위로 나누고 품사를 붙였다. 공백도 별도 토큰으로 남겼고, `2025/SN` 같은 숫자 토큰은 `2/SN 0/SN 2/SN 5/SN`처럼 자릿수로 나눴다.
 이렇게 하면 여러 숫자를 같은 자릿수 토큰의 조합으로 표현할 수 있다.
 
-<FineWikiReport report="frequency" />
+<TokenFrequencyChart />
 
 <small className="-mt-4 block text-muted-foreground">
   숫자 분리 전 FineWiki 한국어 데이터의 Kiwi 토큰 집계(공백·문장부호 포함).
@@ -81,7 +87,7 @@ Kiwi 형태소 분석기로 문장을 형태소 단위로 나누고 품사를 �
 
 이때, 주의할 점이 있다.
 
-<FineWikiReport report="coverageBars" />
+<VocabularyCoverageBars />
 
 빈도가 낮은 단어만 제거한다고 하면, 그 단어만 제거하는게 아니라 위키백과에 문장까지도 제외시켜야한다.
 
@@ -91,7 +97,7 @@ Kiwi 형태소 분석기로 문장을 형태소 단위로 나누고 품사를 �
 
 그래서 나는 강의에서 제시해주는 대로 적절한 의사결정을 하기 위해 그래프를 그려봤다.
 
-<FineWikiReport report="coverage" />
+<VocabularyCoverageCurve />
 
 학습에 필요한 문장을 많이 남기면서도, 내 Mac에서 감당할 수 있는 사전 크기를 찾고 싶었다.
 
@@ -194,7 +200,7 @@ GPU 쪽 최적화도 진행했지만, 이번 NPLM 설정에서는 최적화된 C
 
 강의에서 제공해주는 숫자보다 훨씬 적은 값인데, 학습시간이 너무 오래걸려서 적정수치에 타협을 둘 수 밖에 없었다.
 
-<FineWikiReport report="trainingLoss" />
+<TrainingLossChart />
 
 강의에서 전달해주시는 그래프만큼 완만하게 나오진 못한 것 같다. 강의에선 20에폭까지 훈련시키셨던데, 우리는 그에 1/2도 되지 못해서 아쉽다.
 
@@ -210,7 +216,7 @@ GPU 쪽 최적화도 진행했지만, 이번 NPLM 설정에서는 최적화된 C
 
 최종 모델에 시작 문구 20개를 주고, 각각 50번씩 이어 쓰게 했다. 그렇게 생성한 문단 1,000개에서 잘 나온 문장과 잘못 나온 문장을 세 개씩 골랐다.
 
-<FineWikiReport report="generationExamples" />
+<GenerationExamples />
 
 강의에서는 문장을 생성할 때 조절할 수 있는 두 가지 설정을 소개했다.
 
