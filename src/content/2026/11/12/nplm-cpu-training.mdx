@@ -5,11 +5,46 @@ category: ["개발"]
 summary: "AI를 이용해서 AI를 만들어보기"
 ---
 
+import { TransformerExplorer } from "./transformer-explorer";
+import { BpeExplorer } from "./bpe-explorer";
+import { VocabTradeoff } from "./vocab-tradeoff";
+
 [한국어 위키백과 데이터로 NPLM 학습시키기](https://www.geuni.me/blog/2026/10/31/nplm-cpu-training)
 
 이전 글 NPLM에 이어서 조금 더 현대적으로 나아가보기로 했다.
 다음 강의를 결제하고, 여러 번 들어보면서 기억하고 싶은 내용을 정리해보려고 한다.
 
-이 글에서도 여전히 AI를 적극사용했으며, 추상적인 그림이나 글은 모두 AI가 작성해주었고, 나는 핵심 개념만 이해하려고 노력했다.
+이 글에서도 여전히 AI를 적극 사용했으며, 추상적인 그림이나 글은 모두 AI가 작성해주었고 나는 핵심 개념만 이해하려고 노력했다.
+
+# 트랜스포머
+
+이번에 공부한 트렌스포머의 전 과정은 다음과 같다.  
+각 세부내용을 하나하나 설명하기 보단, 큰 그림에서 이해할 수 있도록 키워드만 적어두었다.
+
+<TransformerExplorer />
 
 # 어텐션
+
+# BPE<span className="mt-1 block text-xs font-normal text-muted-foreground sm:ml-2 sm:mt-0 sm:inline sm:text-[14px]">Byte Pair Encoding</span>
+
+앞의 NPLM에서는 토큰화를 형태소 분석기로 진행했지만, 이번에는 BPE 방식을 사용했다.
+
+형태소분석기처럼 문법적인 분석을 하는 방식과 다르게, Byte만 보고 짝을 만드는
+방식이라고 설명해주신다.
+
+<BpeExplorer />
+
+한글은 한 글자가 세 바이트이다.
+자주 붙어다니는 Byte쌍부터 차례로 합쳐나가는 방식으로 단어를 생성한다.
+
+BPE도 형태소분석기처럼 잘 만들어진 것을 내려받아서 가져다 쓸 수 있는 반면, 데이터셋 맞춤으로 직접 만들어 쓸 수도 있다.
+선택의 기준은 어휘사전의 크기가 기본이 된다고 언급한다.
+
+여기서 어휘사전 크기는 트레이드오프가 있다.
+
+<VocabTradeoff />
+
+병합을 많이 해 어휘사전을 키우면 자주 쓰이는 덩어리가 하나의 토큰으로 묶여 토큰 수가 짧아진다.
+반면 모든 토큰마다 벡터를 저장해야 하므로 임베딩 표가 그만큼 커진다.
+
+반대로 어휘사전이 작으면 임베딩 표는 가벼워지지만, 같은 문장을 훨씬 많은 토큰으로 쪼개서 표현해야한다.
