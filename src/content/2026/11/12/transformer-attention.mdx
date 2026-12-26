@@ -10,6 +10,10 @@ import { AttentionMatrix, MultiHeadArcs } from "./attention-explorer";
 import { RopeExplorer } from "./rope-explorer";
 import { BpeExplorer } from "./bpe-explorer";
 import { VocabTradeoff } from "./vocab-tradeoff";
+import {
+  NplmComparisonTable,
+  NplmPromptComparison,
+} from "./nplm-vs-transformer";
 
 [한국어 위키백과 데이터로 NPLM 학습시키기](https://www.geuni.me/blog/2026/10/31/nplm-cpu-training)
 
@@ -124,3 +128,36 @@ RoPE의 역할은 임베딩을 건드리지 않고, 토큰 위치(인덱스 번�
 각 단어 벡터의 숫자를 2개씩 짝지어 2D 좌표로 돌리면, 가까이 붙은 두 단어는 방향이 비슷해 내적이 크고, 멀어질수록 각도가 벌어져 내적이 작아진다.
 
 덕분에 문장 앞쪽이든 뒤쪽이든 절대 위치와 상관없이 두 단어가 몇 칸 떨어져 있는지가 점수에 그대로 반영된다.
+
+<br />
+
+# 직접 학습해보기
+
+이제부턴 데이터셋을 구성하고 학습시켜본 결과를 보면서 이야기해보려고 한다.
+
+## NPLM vs 트랜스포머
+
+Part2와 동일하게 이번에도 FineWiki 한국어 위키백과 데이터를 사용했다.  
+훈련 루프의 큰 틀 역시 그대로다. 문장을 넣어 다음 토큰을 예측하고, 정답과의 오차를 구한 뒤, 역전파로 가중치를 조금씩 고치는 과정을 반복한다.
+
+달라진 건 순전파 안쪽의 모델과 입력 방식이다.
+8토큰만 고정해 보던 NPLM 대신 최대 256토큰을 어텐션으로 살펴보는 트랜스포머를 썼고, 형태소 분석기 대신 BPE를 적용해 사전에 없는 단어로 문장이 탈락하는 문제도 없앴다.
+
+학습 환경은 M1 CPU에서 GCP L4 GPU로 올렸다. <small>AI 구독모델을 GPT에서 Gemini로 바꿨더니 크레딧을 얻었다!</small>
+
+<NplmComparisonTable />
+
+> 토크나이저가 달라지면 토큰 하나가 담는 글자 수가 달라지기 때문에(형태소 약 3.0바이트 vs BPE 약 5.7바이트), 일반적인 PPL이나 Loss로는 공정하게 비교할 수 없다.
+>
+> 그래서 원문 1바이트당 예측 난이도를 재는 <strong>BPB(Bits Per Byte)</strong>로 비교했다. 낮을수록 예측을 잘한다는 뜻이다.
+
+결과는 수치보다 속도에서 먼저 체감됐다.
+트랜스포머는 학습 시작 **약 6분 만에** 이전 글에서 M1 CPU로 20시간 돌려 얻은 NPLM의 최종 성능(1.3417 bpb)을 넘어섰고, 4에폭이 끝났을 때는 1.1173 bpb까지 내려갔다.
+
+실제로 같은 시작 문구를 넣어 생성해 보면 차이가 더 뚜렷하다.
+
+<NplmPromptComparison />
+
+NPLM은 8단어만 지나면 앞 문맥을 잊어버려 주제가 엉뚱한 데로 튀었지만, 트랜스포머는 어텐션으로 앞 문장을 계속 참고하며 끝까지 하나의 주제와 백과사전 문체를 유지했다.
+
+##
