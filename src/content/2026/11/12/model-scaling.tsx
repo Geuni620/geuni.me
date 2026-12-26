@@ -376,3 +376,212 @@ export function ScalingOutputComparison() {
     </figure>
   );
 }
+
+const OVERFIT_ROWS = [
+  { name: "Tiny", params: "8.95M", ep1: 0.028, ep2: 0.035, ep3: 0.059, ratio: "1.0×", tone: "tiny" as const },
+  { name: "Medium", params: "33.83M", ep1: 0.067, ep2: 0.094, ep3: 0.094, ratio: "1.6×", tone: "med" as const },
+  { name: "Large", params: "90.38M", ep1: 0.075, ep2: 0.145, ep3: 0.183, ratio: "3.1×", tone: "large" as const },
+];
+
+export function OverfitGapChart() {
+  const maxGap = 0.21;
+  return (
+    <figure className={`not-prose ${s.figure}`} aria-label="동일 3에폭 시점 모델 크기별 과적합 격차 비교">
+      <div className={s.chartCard}>
+        <div className={s.chartHead}>
+          <strong className={s.chartTitle}>동일 3에폭 시점 과적합 격차 (검증 − 학습 손실)</strong>
+          <span className={s.metaTag}>클수록 훈련 데이터 암기 성향 ↑</span>
+        </div>
+
+        <div className={s.gapList}>
+          {OVERFIT_ROWS.map((r) => (
+            <div key={r.name} className={s.gapRow}>
+              <div className={s.gapLeft}>
+                <strong className={s.gapName}>{r.name}</strong>
+                <span className={s.gapSub}>{r.params}</span>
+              </div>
+              <div className={s.gapBarArea}>
+                <div className={s.gapTrack}>
+                  <span
+                    className={`${s.gapFill} ${s[`gap_${r.tone}`]}`}
+                    style={{ width: `${(r.ep3 / maxGap) * 100}%` }}
+                  />
+                </div>
+                <div className={s.gapTrail}>
+                  1에폭 +{r.ep1.toFixed(3)} → 2에폭 +{r.ep2.toFixed(3)} → 3에폭 +{r.ep3.toFixed(3)}
+                </div>
+              </div>
+              <div className={s.gapRight}>
+                <strong className={s.gapVal}>+{r.ep3.toFixed(3)}</strong>
+                <span className={`${s.ratioPill} ${r.tone === "large" ? s.ratioHot : ""}`}>
+                  {r.ratio}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className={s.footnote}>
+          Tiny와 Large 모두 학습 막바지에 검증 손실이 소폭 반등해, 마지막 체크포인트보다 최적 시점 체크포인트가 더 우수했습니다.
+        </p>
+      </div>
+    </figure>
+  );
+}
+
+const TEMP_XS = [0.0, 0.3, 0.7, 1.0, 1.3];
+const TEMP_TINY = [37.34, 48.3, 17.48, 2.44, 0.13];
+const TEMP_MED = [29.59, 29.87, 6.54, 0.49, 0.18];
+const TEMP_LARGE = [39.66, 37.37, 3.06, 2.58, 0.25];
+
+export function TemperatureSweepChart() {
+  const W = 580;
+  const H = 236;
+  const padL = 44;
+  const padR = 26;
+  const padT = 22;
+  const padB = 30;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const sx = (idx: number) => padL + (idx / (TEMP_XS.length - 1)) * plotW;
+  const sy = (pct: number) => padT + ((52 - pct) / 52) * plotH;
+
+  const toPath = (vals: number[]) =>
+    vals.map((v, i) => `${i === 0 ? "M" : "L"} ${sx(i).toFixed(1)} ${sy(v).toFixed(1)}`).join(" ");
+
+  const yTicks = [0, 10, 20, 30, 40, 50];
+  const sweetX1 = sx(2) - 24;
+  const sweetX2 = sx(3) + 24;
+
+  return (
+    <figure className={`not-prose ${s.figure}`} aria-label="온도별 4-gram 반복률 변화">
+      <div className={s.chartCard}>
+        <div className={s.chartHead}>
+          <strong className={s.chartTitle}>온도별 구절 반복률 (낮을수록 자연스러움)</strong>
+          <div className={s.legend}>
+            <span className={s.legendItem}>
+              <span className={`${s.swatch} ${s.swatchTiny}`} />
+              Tiny 9M
+            </span>
+            <span className={s.legendItem}>
+              <span className={`${s.swatch} ${s.swatchMed}`} />
+              Medium 34M
+            </span>
+            <span className={s.legendItem}>
+              <span className={`${s.swatch} ${s.swatchLarge}`} />
+              Large 90M
+            </span>
+          </div>
+        </div>
+
+        <svg
+          className={s.chartSvg}
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label="온도 0.0부터 1.3까지 모델 크기별 4-gram 반복률 추이"
+        >
+          {/* Recommended temperature zone (0.7 ~ 1.0) */}
+          <rect
+            x={sweetX1}
+            y={padT}
+            width={sweetX2 - sweetX1}
+            height={plotH}
+            rx={6}
+            className={s.sweetZone}
+          />
+          <text
+            x={(sweetX1 + sweetX2) / 2}
+            y={padT + 14}
+            textAnchor="middle"
+            className={s.sweetLabel}
+          >
+            권장 구간
+          </text>
+
+          {/* Horizontal grid + Y labels */}
+          {yTicks.map((t) => {
+            const y = sy(t);
+            return (
+              <g key={t}>
+                <line x1={padL} y1={y} x2={W - padR} y2={y} className={s.gridLine} />
+                <text x={padL - 8} y={y + 3.5} textAnchor="end" className={s.axisText}>
+                  {t}%
+                </text>
+              </g>
+            );
+          })}
+
+          {/* X labels */}
+          {TEMP_XS.map((temp, i) => (
+            <text key={temp} x={sx(i)} y={H - 9} textAnchor="middle" className={s.axisText}>
+              T={temp.toFixed(1)}
+            </text>
+          ))}
+
+          {/* Curves */}
+          <path d={toPath(TEMP_TINY)} className={s.lineTiny} />
+          <path d={toPath(TEMP_MED)} className={s.lineMed} />
+          <path d={toPath(TEMP_LARGE)} className={s.lineLarge} />
+
+          {/* Points */}
+          {TEMP_TINY.map((v, i) => (
+            <circle key={`t-${i}`} cx={sx(i)} cy={sy(v)} r={3.2} className={s.dotTiny} />
+          ))}
+          {TEMP_MED.map((v, i) => (
+            <circle key={`m-${i}`} cx={sx(i)} cy={sy(v)} r={3.2} className={s.dotMed} />
+          ))}
+          {TEMP_LARGE.map((v, i) => (
+            <circle key={`l-${i}`} cx={sx(i)} cy={sy(v)} r={3.6} className={s.dotLarge} />
+          ))}
+
+          {/* Value annotations at T=0.7 */}
+          <text x={sx(2) + 8} y={sy(17.48) - 2} className={`${s.endLabel} ${s.toneTiny}`}>
+            17.5%
+          </text>
+          <text x={sx(2) + 8} y={sy(6.54) - 4} className={`${s.endLabel} ${s.toneMed}`}>
+            6.5%
+          </text>
+          <text x={sx(2) + 8} y={sy(3.06) + 12} className={`${s.endLabel} ${s.toneLarge}`}>
+            3.1%
+          </text>
+        </svg>
+
+        <p className={s.footnote}>
+          10개 프롬프트 기준 4-gram 반복률 실측. T = 1.3에서는 반복이 사라지지만 문맥 이탈과 비문이 늘어납니다.
+        </p>
+      </div>
+    </figure>
+  );
+}
+
+const HALLUCINATIONS = [
+  {
+    prompt: "부산은",
+    tag: "사실 오류",
+    text: "부산은 일본의 행정 구역 가운데 하나로, 행정 구역상으로는 도쿄도 오타구 일부에 속한다.",
+  },
+  {
+    prompt: "이 회사는",
+    tag: "시간 모순",
+    text: "이 회사는 2012년 5월 21일에 파산했으며 그 이전인 2015년 2월 23일에 파산했다.",
+  },
+];
+
+export function HallucinationExamples() {
+  return (
+    <figure className={`not-prose ${s.figure}`} aria-label="트랜스포머 모델의 환각 생성 예시">
+      <div className={s.halGrid}>
+        {HALLUCINATIONS.map((h) => (
+          <div key={h.prompt} className={s.halCard}>
+            <div className={s.halHead}>
+              <strong className={s.halPrompt}>{h.prompt}</strong>
+              <span className={s.halTag}>{h.tag}</span>
+            </div>
+            <p className={s.halText}>{h.text}</p>
+          </div>
+        ))}
+      </div>
+    </figure>
+  );
+}
