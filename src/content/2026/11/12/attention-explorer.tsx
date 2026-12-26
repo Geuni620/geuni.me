@@ -8,6 +8,26 @@ function shortToken(tok: string) {
   return tok === "<bos>" ? "bos" : tok;
 }
 
+function formatLayerHead(id: string) {
+  const m = /^L(\d+)H(\d+)$/.exec(id);
+  return m ? `${m[1]}층 ${m[2]}번` : id;
+}
+
+function eulReul(word: string) {
+  const last = word.charCodeAt(word.length - 1);
+  if (last >= 0xac00 && last <= 0xd7a3) {
+    return (last - 0xac00) % 28 !== 0 ? "을" : "를";
+  }
+  return "를";
+}
+
+const ARC_SHORT_TAG: Record<string, string> = {
+  L12H7: "무엇을",
+  L11H6: "누가",
+  L1H7: "어디서",
+  L3H8: "바로 앞",
+};
+
 function fmtCell(v: number) {
   if (v >= 0.995) return "1.0";
   if (v < 0.01) return "·";
@@ -16,6 +36,10 @@ function fmtCell(v: number) {
 
 function fmtPct(v: number) {
   return `${(v * 100).toFixed(1)}%`;
+}
+
+function fmtRoundPct(v: number) {
+  return `${Math.round(v * 100)}%`;
 }
 
 /**
@@ -43,9 +67,11 @@ export function AttentionMatrix() {
         <div className={s.topBar}>
           <div className={s.titleGroup}>
             <span className={`${s.dot} ${s.dot_attn}`} aria-hidden="true" />
-            <strong className={s.cardTitle}>어텐션 행렬 ({head.id} · {head.shortLabel})</strong>
+            <strong className={s.cardTitle}>
+              어텐션 행렬 · {formatLayerHead(head.id)}
+            </strong>
           </div>
-          <span className={s.realBadge}>실측 · 90.38M GPT</span>
+          <span className={s.realBadge}>90M 모델 실측</span>
         </div>
 
         <div className={s.statusStrip} aria-live="polite">
@@ -151,167 +177,166 @@ export function AttentionMatrix() {
 }
 
 /**
- * Multi-head attention arc visualizer (heads attending to different words simultaneously)
- * Defaults to all-heads overlay so multi-head specialization is immediately visible.
+ * Multi-head attention arc visualizer (single sentence, 4 non-overlapping labeled arcs + interactive head cards)
  */
 export function MultiHeadArcs() {
-  const [exIndex, setExIndex] = useState(0);
-  const [selectedHead, setSelectedHead] = useState<number | "all">("all");
-  const [queryIndex, setQueryIndex] = useState(REAL_ATTENTION_EXAMPLES[0].defaultQuery);
-
-  const example = REAL_ATTENTION_EXAMPLES[exIndex];
+  const example = REAL_ATTENTION_EXAMPLES[0]; // "어제 아이가 부엌에서 사과를 씻어서 그것을 먹었다."
   const tokens = example.tokens;
   const n = tokens.length;
 
-  function selectExample(idx: number) {
-    setExIndex(idx);
-    setSelectedHead("all");
-    setQueryIndex(REAL_ATTENTION_EXAMPLES[idx].defaultQuery);
-  }
+  const [selectedHead, setSelectedHead] = useState<number | null>(null);
+  const [queryIndex, setQueryIndex] = useState(example.defaultQuery);
 
+  const focusedHead = selectedHead;
+  const isSingleSelected = selectedHead !== null;
+  const activeHead = isSingleSelected ? example.heads[selectedHead] : null;
+  const activeRow = activeHead ? (activeHead.matrix[queryIndex] ?? []) : [];
+
+  // For each head, find its strongest target token at the current query position
+  const headSummaries = example.heads.map((h, headIdx) => {
+    const row = h.matrix[queryIndex] ?? [];
+    let bestK = 0;
+    let bestW = -1;
+    // Prefer a previous token if queryIndex > 0, unless self holds nearly all weight
+    for (let k = 0; k <= queryIndex; k++) {
+      if (row[k] > bestW) {
+        bestW = row[k];
+        bestK = k;
+      }
+    }
+    return {
+      headIdx,
+      head: h,
+      shortTag: ARC_SHORT_TAG[h.id] ?? h.shortLabel,
+      bestK,
+      bestW: Math.max(0, bestW),
+      row,
+    };
+  });
+
+  // Assign non-overlapping vertical tiers sorted by span distance (longest on top)
   const svgW = 650;
-  const svgH = 110;
+  const svgH = 188;
+  const yBase = 182;
   const colW = svgW / n;
   const centerX = (i: number) => (i + 0.5) * colW;
 
-  const isAll = selectedHead === "all";
-  const activeHead = isAll ? null : (example.heads[selectedHead] ?? example.heads[0]);
-  const activeRow = activeHead ? (activeHead.matrix[queryIndex] ?? []) : [];
+  const primaryArcs = [...headSummaries]
+    .filter((item) => item.bestK !== queryIndex && item.bestW >= 0.05)
+    .sort((a, b) => {
+      const spanDiff = (queryIndex - b.bestK) - (queryIndex - a.bestK);
+      if (spanDiff !== 0) return spanDiff;
+      return a.headIdx - b.headIdx;
+    })
+    .map((item, tierIdx, arr) => {
+      const count = arr.length;
+      const topY = 24;
+      const bottomY = count <= 1 ? 76 : 138;
+      const yApex =
+        count <= 1
+          ? topY + 26
+          : topY + (tierIdx * (bottomY - topY)) / (count - 1);
+      const x1 = centerX(queryIndex);
+      const x2 = centerX(item.bestK);
+      const mx = (x1 + x2) / 2;
+      const ctrlY = 2 * yApex - yBase;
+      return {
+        ...item,
+        x1,
+        x2,
+        mx,
+        yApex,
+        ctrlY,
+      };
+    });
 
-  const headsToDraw: { headIdx: number; tone: HeadTone; id: string; row: number[] }[] = isAll
-    ? example.heads.map((h, i) => ({
-        headIdx: i,
-        tone: h.tone,
-        id: h.id,
-        row: h.matrix[queryIndex] ?? [],
-      }))
-    : [
-        {
-          headIdx: selectedHead,
-          tone: activeHead!.tone,
-          id: activeHead!.id,
-          row: activeRow,
-        },
-      ];
+  // In single-head locked mode, also collect secondary arcs for that head
+  const secondaryArcs =
+    isSingleSelected && activeHead
+      ? activeRow
+          .slice(0, queryIndex)
+          .map((w, k) => ({ k, w }))
+          .filter(({ k, w }) => w >= 0.04 && k !== headSummaries[selectedHead].bestK)
+          .map(({ k, w }) => {
+            const x1 = centerX(queryIndex);
+            const x2 = centerX(k);
+            const dist = Math.abs(queryIndex - k);
+            const yApex = Math.max(36, yBase - 32 - dist * 13);
+            const mx = (x1 + x2) / 2;
+            const ctrlY = 2 * yApex - yBase;
+            return { k, w, x1, x2, mx, yApex, ctrlY, tone: activeHead.tone };
+          })
+      : [];
 
-  const singleTop = activeHead
-    ? activeRow
-        .slice(0, queryIndex + 1)
-        .map((w, k) => ({ k, w, token: tokens[k] }))
-        .sort((a, b) => b.w - a.w)
-        .slice(0, 4)
-    : [];
+  // Map target token index -> primary head tone (for subtle token indicator in overview mode)
+  const tokenToneMap = new Map<number, HeadTone>();
+  for (const arc of primaryArcs) {
+    if (focusedHead === null || focusedHead === arc.headIdx) {
+      if (!tokenToneMap.has(arc.bestK)) {
+        tokenToneMap.set(arc.bestK, arc.head.tone);
+      }
+    }
+  }
+
+  const queryLabel = shortToken(tokens[queryIndex]);
 
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="멀티헤드 어텐션 아크 비교">
+    <figure className={`not-prose ${s.figure}`} aria-label="멀티헤드 어텐션 비교">
       <div className={s.card}>
         <div className={s.topBar}>
-          <div className={s.exTabs} role="tablist" aria-label="실측 예문 선택">
-            {REAL_ATTENTION_EXAMPLES.map((ex, i) => (
-              <button
-                key={ex.id}
-                role="tab"
-                aria-selected={exIndex === i}
-                className={s.exBtn}
-                onClick={() => selectExample(i)}
-              >
-                {ex.tab}
-              </button>
-            ))}
+          <div className={s.titleGroup}>
+            <strong className={s.cardTitle}>
+              ‘{queryLabel}’{eulReul(queryLabel)} 바라보는 4개 헤드
+            </strong>
           </div>
-          <span className={s.realBadge}>실측 · 90.38M GPT</span>
-        </div>
-
-        <div className={s.headBar}>
-          <div className={s.headPills} role="group" aria-label="헤드 필터">
-            <button
-              className={s.allBtn}
-              aria-pressed={isAll}
-              onClick={() => setSelectedHead("all")}
-            >
-              전체 겹쳐보기
-            </button>
-            {example.heads.map((h, i) => (
+          <div className={s.topRight}>
+            {isSingleSelected ? (
               <button
-                key={h.id}
-                className={`${s.headBtn} ${s[`pill_${h.tone}`]}`}
-                aria-pressed={selectedHead === i}
-                onClick={() => setSelectedHead(i)}
+                className={s.resetBtn}
+                onClick={() => setSelectedHead(null)}
               >
-                <span className={`${s.dot} ${s[`dot_${h.tone}`]}`} aria-hidden="true" />
-                <span className={s.headId}>{h.id}</span>
-                <span>{h.shortLabel}</span>
+                전체 보기
               </button>
-            ))}
+            ) : (
+              <span className={s.realBadge}>14층 × 10헤드 중 4개</span>
+            )}
           </div>
-        </div>
-
-        <div className={s.statusStrip} aria-live="polite">
-          {isAll ? (
-            <div className={s.multiSummary}>
-              <span className={s.queryLabel}>‘{shortToken(tokens[queryIndex])}’ 기준</span>
-              {example.heads.map((h) => {
-                const row = h.matrix[queryIndex] ?? [];
-                let bestK = 0;
-                let bestW = -1;
-                for (let k = 0; k <= queryIndex; k++) {
-                  if (row[k] > bestW) {
-                    bestW = row[k];
-                    bestK = k;
-                  }
-                }
-                return (
-                  <span key={h.id} className={s.multiChip}>
-                    <span className={`${s.dot} ${s[`dot_${h.tone}`]}`} aria-hidden="true" />
-                    <span>{h.shortLabel}</span>
-                    <strong>{shortToken(tokens[bestK])} {fmtPct(bestW)}</strong>
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <div className={s.statusLine}>
-              <span className={`${s.dot} ${s[`dot_${activeHead!.tone}`]}`} aria-hidden="true" />
-              <span className={s.statusTag}>{activeHead!.id}</span>
-              <strong>‘{shortToken(tokens[queryIndex])}’</strong>
-              <span className={s.arrow}>→</span>
-              <span className={s.topList}>
-                {singleTop.map((item, idx) => (
-                  <span key={item.k} className={idx === 0 ? s.topFirst : s.topRest}>
-                    {shortToken(item.token)} {fmtPct(item.w)}
-                  </span>
-                ))}
-              </span>
-            </div>
-          )}
         </div>
 
         <div className={s.scrollWrap}>
-          <div className={s.arcOnly}>
-            <svg
-              className={s.arcSvg}
-              viewBox={`0 0 ${svgW} ${svgH}`}
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              {headsToDraw.map(({ headIdx, tone, row }) => {
-                const threshold = isAll ? 0.14 : 0.03;
-                return row.slice(0, queryIndex + 1).map((w, k) => {
-                  if (w < threshold || k === queryIndex) return null;
-                  const x1 = centerX(queryIndex);
-                  const x2 = centerX(k);
-                  const dist = Math.abs(queryIndex - k);
-                  const offset = isAll ? (headIdx - 1.5) * 4.5 : 0;
-                  const peakY = Math.max(8, svgH - 18 - dist * 9.5 + offset);
-                  const mx = (x1 + x2) / 2;
-                  const strokeW = 1.3 + w * 4.4;
-                  const opacity = isAll
-                    ? Math.min(0.92, 0.28 + w * 0.88)
-                    : Math.min(0.95, 0.24 + w * 0.92);
+          <div className={s.arcStage}>
+            <div className={s.arcCanvas} style={{ height: `${svgH}px` }}>
+              <svg
+                className={s.arcSvgTall}
+                viewBox={`0 0 ${svgW} ${svgH}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {/* Secondary arcs when one head is selected */}
+                {secondaryArcs.map((arc) => (
+                  <g key={`sec-${arc.k}`} className={s[`arc_${arc.tone}`]}>
+                    <path
+                      d={`M ${arc.x1} ${yBase} Q ${arc.mx} ${arc.ctrlY} ${arc.x2} ${yBase - 2}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.4 + arc.w * 2.8}
+                      strokeLinecap="round"
+                      opacity={0.32}
+                    />
+                    <circle cx={arc.x2} cy={yBase - 2} r={2.5} fill="currentColor" opacity={0.36} />
+                  </g>
+                ))}
+
+                {/* Primary arcs (1 clean curve per head, zero crossings) */}
+                {primaryArcs.map((arc) => {
+                  const isDimmed = focusedHead !== null && focusedHead !== arc.headIdx;
+                  const isEmphasized = focusedHead === arc.headIdx;
+                  const strokeW = isEmphasized ? 3.4 : 2.5;
+                  const opacity = isDimmed ? 0.12 : 0.9;
                   return (
-                    <g key={`${headIdx}-${k}`} className={s[`arc_${tone}`]}>
+                    <g key={arc.head.id} className={s[`arc_${arc.head.tone}`]}>
                       <path
-                        d={`M ${x1} ${svgH - 2} Q ${mx} ${peakY} ${x2} ${svgH - 4}`}
+                        d={`M ${arc.x1} ${yBase} Q ${arc.mx} ${arc.ctrlY} ${arc.x2} ${yBase - 3}`}
                         fill="none"
                         stroke="currentColor"
                         strokeWidth={strokeW}
@@ -319,32 +344,61 @@ export function MultiHeadArcs() {
                         opacity={opacity}
                       />
                       <circle
-                        cx={x2}
-                        cy={svgH - 4}
-                        r={Math.min(4.2, 1.8 + w * 2.8)}
+                        cx={arc.x2}
+                        cy={yBase - 3}
+                        r={isEmphasized ? 4.2 : 3.4}
                         fill="currentColor"
                         opacity={opacity}
                       />
                     </g>
                   );
-                });
-              })}
-            </svg>
+                })}
+              </svg>
 
-            <div className={s.tokenGrid} role="group" aria-label="기준 토큰 선택">
+              {/* Static labels pinned directly onto each arc apex */}
+              {primaryArcs.map((arc) => {
+                const isDimmed = focusedHead !== null && focusedHead !== arc.headIdx;
+                return (
+                  <span
+                    key={`lbl-${arc.head.id}`}
+                    className={`${s.arcPill} ${s[`arcPill_${arc.head.tone}`]} ${
+                      isDimmed ? s.arcPillDim : ""
+                    }`}
+                    style={{
+                      left: `${(arc.mx / svgW) * 100}%`,
+                      top: `${arc.yApex}px`,
+                    }}
+                  >
+                    <span className={s.arcPillTag}>{arc.shortTag}</span>
+                    <span className={s.arcPillPct}>{fmtRoundPct(arc.bestW)}</span>
+                  </span>
+                );
+              })}
+
+              {primaryArcs.length === 0 && (
+                <div className={s.arcEmptyNote}>
+                  문장 시작 토큰(bos)은 앞 단어가 없어 자기 자신만 바라봅니다.
+                </div>
+              )}
+            </div>
+
+            <div className={s.tokenGrid} role="group" aria-label="기준 단어 선택">
               {tokens.map((tok, i) => {
                 const isQuery = i === queryIndex;
                 const isFuture = i > queryIndex;
-                const w = !isAll && !isFuture ? activeRow[i] ?? 0 : 0;
+                const singleW = isSingleSelected && !isFuture ? activeRow[i] ?? 0 : 0;
+                const overviewTone = !isSingleSelected && !isQuery && !isFuture ? tokenToneMap.get(i) : undefined;
                 return (
                   <button
-                    key={`${example.id}-${i}`}
-                    className={`${s.tokBtn} ${isQuery ? s.tokQuery : ""} ${isFuture ? s.tokFuture : ""}`}
+                    key={i}
+                    className={`${s.tokBtn} ${isQuery ? s.tokQuery : ""} ${
+                      isFuture ? s.tokFuture : ""
+                    } ${overviewTone ? s[`tokHit_${overviewTone}`] : ""}`}
                     style={
-                      !isQuery && !isFuture && activeHead && w >= 0.05
+                      isSingleSelected && !isQuery && !isFuture && activeHead && singleW >= 0.04
                         ? {
-                            background: `hsl(var(--c-${activeHead.tone}) / ${(0.06 + w * 0.34).toFixed(2)})`,
-                            borderColor: `hsl(var(--c-${activeHead.tone}) / ${(0.3 + w * 0.65).toFixed(2)})`,
+                            background: `hsl(var(--c-${activeHead.tone}) / ${(0.07 + singleW * 0.34).toFixed(2)})`,
+                            borderColor: `hsl(var(--c-${activeHead.tone}) / ${(0.35 + singleW * 0.6).toFixed(2)})`,
                           }
                         : undefined
                     }
@@ -352,8 +406,8 @@ export function MultiHeadArcs() {
                     onClick={() => setQueryIndex(i)}
                   >
                     <span>{shortToken(tok)}</span>
-                    {!isAll && !isFuture && w >= 0.05 && (
-                      <span className={s.tokPct}>{Math.round(w * 100)}%</span>
+                    {isSingleSelected && !isFuture && singleW >= 0.04 && (
+                      <span className={s.tokPct}>{fmtRoundPct(singleW)}</span>
                     )}
                     {isFuture && <span className={s.tokMask}>가림</span>}
                   </button>
@@ -363,8 +417,37 @@ export function MultiHeadArcs() {
           </div>
         </div>
 
+        <div className={s.headCards} role="group" aria-label="헤드 선택">
+          {headSummaries.map((item) => {
+            const isSelected = selectedHead === item.headIdx;
+            const isDimmed = focusedHead !== null && focusedHead !== item.headIdx;
+            return (
+              <button
+                key={item.head.id}
+                className={`${s.headCard} ${s[`headCard_${item.head.tone}`]} ${
+                  isSelected ? s.headCardSelected : ""
+                } ${isDimmed ? s.headCardDim : ""}`}
+                aria-pressed={isSelected}
+                onClick={() =>
+                  setSelectedHead((prev) => (prev === item.headIdx ? null : item.headIdx))
+                }
+              >
+                <span className={s.headCardName}>
+                  <span className={`${s.dot} ${s[`dot_${item.head.tone}`]}`} aria-hidden="true" />
+                  <strong>{item.shortTag}</strong>
+                  <span className={s.headCoord}>{formatLayerHead(item.head.id)}</span>
+                </span>
+                <span className={s.headCardVal}>
+                  <strong className={s.headTarget}>{shortToken(tokens[item.bestK])}</strong>
+                  <span className={s.headPct}>{fmtRoundPct(item.bestW)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <p className={s.footnote}>
-          단어나 헤드를 눌러 같은 위치에서 각 헤드가 서로 다른 앞 단어에 집중하는 모습을 비교해 보세요.
+          단어나 아래 헤드를 눌러 집중 대상을 비교해 보세요.
         </p>
       </div>
     </figure>
