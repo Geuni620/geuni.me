@@ -51,9 +51,8 @@ import { VocabTradeoff } from "./vocab-tradeoff";
 위 표에서는 왼쪽이 보는 단어(Q), 위쪽이 보이는 단어(K)다.  
 실제로 **그것을** 줄을 따라가 보면 **사과를**의 비중이 <strong>60%</strong>로 가장 높게 나타난다.
 
-<small className="text-muted-foreground">
-  맨 앞의 bos는 문장 시작을 알리는 특수 토큰이다.
-</small>
+> 참고로 표 맨 앞의 **bos**는 문장 시작을 알리는 특수 토큰이다.
+> **먹**이나 **씻** 줄을 눌러 보면 비중이 bos에 99% 넘게 몰려 있는데, 이 헤드가 특별히 참고할 앞 단어가 없을 때 남는 비중을 맨 앞 토큰에 흘려보내는 [어텐션 싱크(Attention Sink)](https://huggingface.co/blog/tomaarsen/attention-sinks) 현상이다.
 
 ## 멀티 헤드 어텐션
 
