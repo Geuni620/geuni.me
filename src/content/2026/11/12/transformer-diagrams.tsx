@@ -56,7 +56,8 @@ export const sectionMeta: Record<SectionId, DetailMeta> = {
     trail: "트랜스포머 › 정규화",
     accent: "neutral",
     summary:
-      "각 값을 제곱 → 평균 → 제곱근(RMS)으로 나누어, 벡터의 상대 비율은 유지하면서 크기만 일정하게 안정화합니다.",
+      "여러 블록을 거치며 벡터 값의 크기가 기하급수적으로 커지는 것을 막기 위해, 매 층마다 상대 비율은 유지한 채 크기만 일정하게 조율합니다.",
+    hint: "아래 배율(×1·×10·×100)과 각 단계를 눌러 확인해 보세요.",
   },
   residual: {
     title: "잔차 연결 (+)",
@@ -187,6 +188,24 @@ export const headNodes: Record<string, { label: string; kind: string; desc: stri
   },
 };
 
+export const normNodes: Record<string, { label: string; kind: string; desc: string }> = {
+  rms: {
+    label: "RMS 계산 (제곱 → 평균 → √)",
+    kind: "고정 연산",
+    desc: "벡터 원소를 각각 제곱해 평균을 낸 뒤 제곱근을 구해, 현재 벡터의 전반적인 크기(RMS)를 측정합니다. (0 방지용 ε 포함)",
+  },
+  divide: {
+    label: "정규화 (입력 ÷ RMS)",
+    kind: "고정 연산",
+    desc: "원래 입력을 RMS로 나눕니다. 입력이 10배·100배 커져도 RMS도 같이 커지므로, 나눈 결과는 항상 똑같은 크기로 조율됩니다.",
+  },
+  gamma: {
+    label: "스케일 복원 (× γ)",
+    kind: "학습 파라미터",
+    desc: "정규화만 하면 표현력이 좁아질 수 있어, 차원마다 학습 가능한 가중치 γ를 곱해 필요한 크기만큼 미세 조정합니다.",
+  },
+};
+
 export function DownArrow({
   compact = false,
   tight = false,
@@ -236,6 +255,7 @@ export function SectionDetailBody({
   wide?: boolean;
 }) {
   const [node, setNode] = useState<string | null>(null);
+  const [normScale, setNormScale] = useState<1 | 10 | 100>(1);
   const meta = sectionMeta[section];
 
   function toggleNode(id: string) {
@@ -247,6 +267,7 @@ export function SectionDetailBody({
     if (section === "attention") return attnNodes[node] ?? null;
     if (section === "ffn") return ffnNodes[node] ?? null;
     if (section === "lmHead") return headNodes[node] ?? null;
+    if (section === "norm") return normNodes[node] ?? null;
     return null;
   })();
 
@@ -563,17 +584,118 @@ export function SectionDetailBody({
         </div>
       )}
 
-      {section === "norm" && (
-        <div className={`${s.body} ${wide ? s.bodyWide : ""}`}>
-          <div className={s.miniFlow}>
-            <div className={s.miniCard}>입력 벡터 <span>[1, 1, 5, 3]</span></div>
-            <DownArrow label="제곱 → 평균 → √ (RMS = 3)" />
-            <div className={s.miniCard}>정규화 결과 <span>[0.33, 0.33, 1.67, 1.00]</span></div>
-            <DownArrow label="학습 스케일 γ 곱하기" />
-            <div className={s.miniCard}>안정된 입력 <span>상대 비율 유지 · 크기 조절</span></div>
+      {section === "norm" && (() => {
+        const base = [1, 1, 5, 3];
+        const scaled = base.map((v) => v * normScale);
+        const rms = 3 * normScale;
+        const meanSq = 9 * normScale * normScale;
+        return (
+          <div className={`${s.body} ${wide ? s.bodyWide : ""}`} role="group" aria-label="RMSNorm 동작 원리">
+            {/* Why needed: layer depth explosion vs stability */}
+            <div className={s.normCompare}>
+              <div className={s.normCase}>
+                <div className={s.normCaseHead}>
+                  <span>RMSNorm 없음</span>
+                  <span className={s.normWarn}>층마다 폭주 ↑</span>
+                </div>
+                <div className={s.normBars} aria-hidden="true">
+                  {[
+                    { layer: "1층", h: "16%" },
+                    { layer: "4층", h: "34%" },
+                    { layer: "8층", h: "64%" },
+                    { layer: "12층", h: "100%" },
+                  ].map((item) => (
+                    <div className={s.normBarCol} key={item.layer}>
+                      <span className={s.normBarTrack}>
+                        <span className={`${s.normBar} ${s.normBarWarn}`} style={{ height: item.h }} />
+                      </span>
+                      <span>{item.layer}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className={s.normCase}>
+                <div className={s.normCaseHead}>
+                  <span>RMSNorm 있음</span>
+                  <span className={s.normOk}>크기 일정</span>
+                </div>
+                <div className={s.normBars} aria-hidden="true">
+                  {["1층", "4층", "8층", "12층"].map((layer) => (
+                    <div className={s.normBarCol} key={layer}>
+                      <span className={s.normBarTrack}>
+                        <span className={`${s.normBar} ${s.normBarOk}`} style={{ height: "38%" }} />
+                      </span>
+                      <span>{layer}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Interactive scale multiplier */}
+            <div className={s.scaleRow}>
+              <span className={s.scaleLabel}>입력 크기를 키워보기</span>
+              <div className={s.scaleTabs} role="group" aria-label="입력 벡터 배율 선택">
+                {([1, 10, 100] as const).map((m) => (
+                  <button
+                    key={m}
+                    className={s.scaleBtn}
+                    aria-pressed={normScale === m}
+                    onClick={() => setNormScale(m)}
+                  >
+                    ×{m}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={s.normInputCard}>
+              <span>입력 벡터</span>
+              <code>[{scaled.join(", ")}]</code>
+            </div>
+
+            <DownArrow tight />
+
+            <button
+              className={`${s.nodeSm} ${s.fixed}`}
+              aria-pressed={node === "rms"}
+              onClick={() => toggleNode("rms")}
+            >
+              <span>RMS = √(평균 {meanSq.toLocaleString()}) = <strong>{rms}</strong></span>
+              <span className={s.dim}>각 값 제곱 → 평균 → 제곱근</span>
+            </button>
+
+            <DownArrow tight tone="attn" label={`입력 ÷ ${rms}`} />
+
+            <button
+              className={`${s.nodeSm} ${s.nodeAttn} ${s.fixed}`}
+              aria-pressed={node === "divide"}
+              onClick={() => toggleNode("divide")}
+            >
+              <span>[0.33, 0.33, 1.67, 1.00]</span>
+              <span className={s.dim}>
+                {normScale === 1
+                  ? "비율 유지 · 크기 조율 완료"
+                  : `입력이 ${normScale}배 커져도 결과는 완전히 동일`}
+              </span>
+            </button>
+
+            <DownArrow tight />
+
+            <button
+              className={s.nodeSm}
+              aria-pressed={node === "gamma"}
+              onClick={() => toggleNode("gamma")}
+            >
+              <span>× 학습 스케일 γ</span>
+              <span className={s.dim}>층에 맞는 크기로 미세 조정 후 전달</span>
+            </button>
+
+            <p className={s.legend}>실선: 학습 파라미터 · 점선: 고정 연산</p>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {section === "residual" && (
         <div className={`${s.body} ${wide ? s.bodyWide : ""}`}>
