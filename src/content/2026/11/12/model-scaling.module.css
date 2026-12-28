@@ -426,35 +426,32 @@
   line-height: 1.55;
 }
 
-/* Overfit gap bars */
-.metaTag {
-  font-size: 11px;
-  color: var(--muted-fg);
-}
-
-.gapList {
-  display: flex;
-  flex-direction: column;
+/* Overfit Train vs Val dual line charts */
+.overfitGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.gapRow {
-  display: grid;
-  grid-template-columns: 74px 1fr 94px;
-  align-items: center;
-  gap: 12px;
-}
-
-@media (max-width: 500px) {
-  .gapRow {
-    grid-template-columns: 62px 1fr 80px;
-    gap: 8px;
+@media (max-width: 560px) {
+  .overfitGrid {
+    grid-template-columns: 1fr;
   }
 }
 
-.gapLeft {
+.overfitPanel {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) - 2px);
+  background: hsl(var(--muted) / 0.22);
+}
+
+.overfitPanelHead {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .gapName {
@@ -469,59 +466,63 @@
   color: var(--muted-fg);
 }
 
-.gapBarArea {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.swatchVal {
+  background: hsl(var(--c-ffn));
 }
 
-.gapTrack {
-  height: 10px;
-  border-radius: 999px;
-  background: hsl(var(--muted));
-  overflow: hidden;
-}
-
-.gapFill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-}
-
-.gap_tiny { background: hsl(var(--c-bypass)); }
-.gap_med { background: hsl(var(--c-head)); }
-.gap_large { background: hsl(var(--c-attn)); }
-
-.gapTrail {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 10px;
+.swatchTrain {
   color: var(--muted-fg);
-  font-variant-numeric: tabular-nums;
 }
 
-.gapRight {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+.gapAreaSoft {
+  fill: hsl(var(--c-bypass) / 0.16);
 }
 
-.gapVal {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
+.gapAreaHot {
+  fill: hsl(var(--c-ffn) / 0.2);
 }
+
+.lineTrain {
+  fill: none;
+  stroke: var(--muted-fg);
+  stroke-width: 1.7;
+  stroke-dasharray: 4 3;
+}
+
+.lineValSoft {
+  fill: none;
+  stroke: hsl(var(--c-bypass));
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lineValHot {
+  fill: none;
+  stroke: hsl(var(--c-ffn));
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gapBracket {
+  stroke: hsl(var(--foreground) / 0.4);
+  stroke-width: 1.2;
+}
+
+.dotValSoft { fill: hsl(var(--c-bypass)); }
+.dotValHot { fill: hsl(var(--c-ffn)); }
+.dotTrain { fill: var(--muted-fg); }
 
 .ratioPill {
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  background: hsl(var(--muted) / 0.7);
+  background: hsl(var(--muted) / 0.75);
   color: var(--muted-fg);
   font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .ratioHot {

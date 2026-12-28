@@ -377,52 +377,174 @@ export function ScalingOutputComparison() {
   );
 }
 
-const OVERFIT_ROWS = [
-  { name: "Tiny", params: "8.95M", ep1: 0.028, ep2: 0.035, ep3: 0.059, ratio: "1.0×", tone: "tiny" as const },
-  { name: "Medium", params: "33.83M", ep1: 0.067, ep2: 0.094, ep3: 0.094, ratio: "1.6×", tone: "med" as const },
-  { name: "Large", params: "90.38M", ep1: 0.075, ep2: 0.145, ep3: 0.183, ratio: "3.1×", tone: "large" as const },
+// Real Train CE (3k-step moving avg) vs Est. Full Val CE across epochs 0.4 ~ 3.0
+type GapPoint = readonly [number, number, number]; // [epoch, trainCE, valCE]
+
+const OVERFIT_TINY: readonly GapPoint[] = [
+  [0.39, 5.356, 5.416], [0.55, 5.33, 5.361], [0.7, 5.253, 5.351], [0.86, 5.248, 5.311],
+  [1.02, 5.264, 5.291], [1.17, 5.251, 5.284], [1.33, 5.212, 5.261], [1.49, 5.159, 5.24],
+  [1.64, 5.194, 5.23], [1.8, 5.129, 5.207], [1.95, 5.151, 5.201], [2.11, 5.092, 5.174],
+  [2.27, 5.108, 5.137], [2.42, 5.085, 5.139], [2.58, 5.051, 5.1], [2.74, 5.039, 5.088],
+  [2.89, 5.019, 5.046], [3.0, 4.971, 5.029],
 ];
 
-export function OverfitGapChart() {
-  const maxGap = 0.21;
+const OVERFIT_LARGE: readonly GapPoint[] = [
+  [0.39, 4.837, 4.907], [0.55, 4.747, 4.804], [0.7, 4.606, 4.735], [0.86, 4.571, 4.668],
+  [1.02, 4.547, 4.624], [1.17, 4.49, 4.589], [1.33, 4.41, 4.536], [1.49, 4.36, 4.487],
+  [1.64, 4.363, 4.45], [1.8, 4.266, 4.396], [1.95, 4.264, 4.364], [2.11, 4.098, 4.314],
+  [2.27, 4.101, 4.272], [2.42, 4.052, 4.239], [2.58, 4.037, 4.204], [2.74, 4.015, 4.176],
+  [2.89, 4.004, 4.153], [3.0, 3.968, 4.151],
+];
+
+function OverfitPanel({
+  title,
+  sub,
+  gapText,
+  hot,
+  points,
+  yMin,
+  yMax,
+  yTicks,
+}: {
+  title: string;
+  sub: string;
+  gapText: string;
+  hot?: boolean;
+  points: readonly GapPoint[];
+  yMin: number;
+  yMax: number;
+  yTicks: readonly number[];
+}) {
+  const W = 280;
+  const H = 188;
+  const padL = 36;
+  const padR = 14;
+  const padT = 14;
+  const padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const xMin = 0.35;
+  const xMax = 3.05;
+  const sx = (ep: number) => padL + ((ep - xMin) / (xMax - xMin)) * plotW;
+  const sy = (ce: number) => padT + ((yMax - ce) / (yMax - yMin)) * plotH;
+
+  const valPath = points
+    .map(([ep, , va], i) => `${i === 0 ? "M" : "L"} ${sx(ep).toFixed(1)} ${sy(va).toFixed(1)}`)
+    .join(" ");
+  const trainPath = points
+    .map(([ep, tr], i) => `${i === 0 ? "M" : "L"} ${sx(ep).toFixed(1)} ${sy(tr).toFixed(1)}`)
+    .join(" ");
+
+  // Shaded area polygon between val curve (top) and train curve (bottom)
+  const areaPoints = [
+    ...points.map(([ep, , va]) => `${sx(ep).toFixed(1)},${sy(va).toFixed(1)}`),
+    ...[...points].reverse().map(([ep, tr]) => `${sx(ep).toFixed(1)},${sy(tr).toFixed(1)}`),
+  ].join(" ");
+
+  const last = points[points.length - 1];
+  const lastX = sx(last[0]);
+  const lastTrY = sy(last[1]);
+  const lastVaY = sy(last[2]);
+
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="동일 3에폭 시점 모델 크기별 과적합 격차 비교">
+    <div className={s.overfitPanel}>
+      <div className={s.overfitPanelHead}>
+        <span>
+          <strong className={s.gapName}>{title}</strong>
+          <span className={s.gapSub}> {sub}</span>
+        </span>
+        <span className={`${s.ratioPill} ${hot ? s.ratioHot : ""}`}>{gapText}</span>
+      </div>
+
+      <svg
+        className={s.chartSvg}
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`${title} 모델의 학습 손실과 검증 손실 변화 곡선`}
+      >
+        {yTicks.map((t) => {
+          const y = sy(t);
+          return (
+            <g key={t}>
+              <line x1={padL} y1={y} x2={W - padR} y2={y} className={s.gridLine} />
+              <text x={padL - 6} y={y + 3.5} textAnchor="end" className={s.axisText}>
+                {t.toFixed(1)}
+              </text>
+            </g>
+          );
+        })}
+
+        {[1, 2, 3].map((ep) => {
+          const x = sx(ep);
+          return (
+            <g key={ep}>
+              <line x1={x} y1={padT} x2={x} y2={H - padB} className={s.gridLineVert} />
+              <text x={x} y={H - 8} textAnchor="middle" className={s.axisText}>
+                {ep}에폭
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Shaded overfitting gap */}
+        <polygon points={areaPoints} className={hot ? s.gapAreaHot : s.gapAreaSoft} />
+
+        {/* Train (dashed) & Val (solid) */}
+        <path d={trainPath} className={s.lineTrain} />
+        <path d={valPath} className={hot ? s.lineValHot : s.lineValSoft} />
+
+        {/* End gap bracket */}
+        <line x1={lastX} y1={lastVaY} x2={lastX} y2={lastTrY} className={s.gapBracket} />
+        <circle cx={lastX} cy={lastVaY} r={2.8} className={hot ? s.dotValHot : s.dotValSoft} />
+        <circle cx={lastX} cy={lastTrY} r={2.5} className={s.dotTrain} />
+      </svg>
+    </div>
+  );
+}
+
+export function OverfitGapChart() {
+  return (
+    <figure className={`not-prose ${s.figure}`} aria-label="Tiny와 Large의 학습 손실 대비 검증 손실 격차 비교">
       <div className={s.chartCard}>
         <div className={s.chartHead}>
-          <strong className={s.chartTitle}>동일 3에폭 시점 과적합 격차 (검증 − 학습 손실)</strong>
-          <span className={s.metaTag}>클수록 훈련 데이터 암기 성향 ↑</span>
+          <strong className={s.chartTitle}>학습 손실 vs 검증 손실 (두 선 사이가 과적합 격차)</strong>
+          <div className={s.legend}>
+            <span className={s.legendItem}>
+              <span className={`${s.swatch} ${s.swatchVal}`} />
+              검증 손실 (실전)
+            </span>
+            <span className={s.legendItem}>
+              <span className={`${s.swatchDash} ${s.swatchTrain}`} />
+              학습 손실 (연습)
+            </span>
+          </div>
         </div>
 
-        <div className={s.gapList}>
-          {OVERFIT_ROWS.map((r) => (
-            <div key={r.name} className={s.gapRow}>
-              <div className={s.gapLeft}>
-                <strong className={s.gapName}>{r.name}</strong>
-                <span className={s.gapSub}>{r.params}</span>
-              </div>
-              <div className={s.gapBarArea}>
-                <div className={s.gapTrack}>
-                  <span
-                    className={`${s.gapFill} ${s[`gap_${r.tone}`]}`}
-                    style={{ width: `${(r.ep3 / maxGap) * 100}%` }}
-                  />
-                </div>
-                <div className={s.gapTrail}>
-                  1에폭 +{r.ep1.toFixed(3)} → 2에폭 +{r.ep2.toFixed(3)} → 3에폭 +{r.ep3.toFixed(3)}
-                </div>
-              </div>
-              <div className={s.gapRight}>
-                <strong className={s.gapVal}>+{r.ep3.toFixed(3)}</strong>
-                <span className={`${s.ratioPill} ${r.tone === "large" ? s.ratioHot : ""}`}>
-                  {r.ratio}
-                </span>
-              </div>
-            </div>
-          ))}
+        <div className={s.overfitGrid}>
+          <OverfitPanel
+            title="Tiny"
+            sub="8.95M"
+            gapText="3에폭 격차 +0.059"
+            points={OVERFIT_TINY}
+            yMin={4.6}
+            yMax={5.7}
+            yTicks={[4.7, 5.0, 5.3, 5.6]}
+          />
+          <OverfitPanel
+            title="Large"
+            sub="90.38M"
+            gapText="3에폭 격차 +0.183 (3.1×)"
+            hot
+            points={OVERFIT_LARGE}
+            yMin={3.85}
+            yMax={4.95}
+            yTicks={[3.9, 4.2, 4.5, 4.8]}
+          />
         </div>
 
         <p className={s.footnote}>
-          Tiny와 Large 모두 학습 막바지에 검증 손실이 소폭 반등해, 마지막 체크포인트보다 최적 시점 체크포인트가 더 우수했습니다.
+          두 그래프 모두 Y축 간격을 1.10 CE로 동일하게 맞췄습니다. Large는 2에폭 이후 연습 손실만 빠르게 내려가며 두 선 사이 띠가 넓어집니다.
         </p>
       </div>
     </figure>
@@ -436,16 +558,16 @@ const TEMP_LARGE = [39.66, 37.37, 3.06, 2.58, 0.25];
 
 export function TemperatureSweepChart() {
   const W = 580;
-  const H = 236;
+  const H = 242;
   const padL = 44;
   const padR = 26;
-  const padT = 22;
+  const padT = 28;
   const padB = 30;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
   const sx = (idx: number) => padL + (idx / (TEMP_XS.length - 1)) * plotW;
-  const sy = (pct: number) => padT + ((52 - pct) / 52) * plotH;
+  const sy = (pct: number) => padT + ((50 - pct) / 50) * plotH;
 
   const toPath = (vals: number[]) =>
     vals.map((v, i) => `${i === 0 ? "M" : "L"} ${sx(i).toFixed(1)} ${sy(v).toFixed(1)}`).join(" ");
@@ -492,7 +614,7 @@ export function TemperatureSweepChart() {
           />
           <text
             x={(sweetX1 + sweetX2) / 2}
-            y={padT + 14}
+            y={padT - 9}
             textAnchor="middle"
             className={s.sweetLabel}
           >
