@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import s from "./rope-explorer.module.css";
+import { cn } from "@/lib/utils";
 
 type Tone = "head" | "attn" | "bypass" | "ffn";
 
@@ -52,6 +52,20 @@ const LABEL_OFFSETS: { dx: number; dy: number; anchor: "start" | "middle" | "end
   { dx: 0, dy: -16, anchor: "middle" },
 ];
 
+const TONE_TEXT: Record<Tone, string> = {
+  attn: "text-[hsl(var(--c-attn))]",
+  ffn: "text-[hsl(var(--c-ffn))]",
+  bypass: "text-[hsl(var(--c-bypass))]",
+  head: "text-[hsl(var(--c-head))]",
+};
+
+const TONE_DOT: Record<Tone, string> = {
+  attn: "bg-[hsl(var(--c-attn))]",
+  ffn: "bg-[hsl(var(--c-ffn))]",
+  bypass: "bg-[hsl(var(--c-bypass))]",
+  head: "bg-[hsl(var(--c-head))]",
+};
+
 function toSvg(x: number, y: number) {
   return { sx: CX + x * R, sy: CY - y * R };
 }
@@ -83,18 +97,29 @@ export function RopeExplorer() {
   const ly = CY - 62 * Math.sin(midRad);
 
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="RoPE 2D 회전 위치 비교">
-      <div className={s.card}>
-        <div className={s.topBar}>
-          <strong className={s.cardTitle}>자리 번호만큼 2D 회전한 Q · K 비교</strong>
-          <span className={s.badge}>1칸당 57.3° 회전</span>
+    <figure
+      className="not-prose my-6 break-keep text-[13px] leading-[1.5] text-foreground [--c-attn:173_58%_36%] [--c-bypass:36_86%_44%] [--c-ffn:16_80%_50%] [--c-head:215_62%_45%] dark:[--c-attn:166_64%_48%] dark:[--c-bypass:42_90%_58%] dark:[--c-ffn:18_85%_60%] dark:[--c-head:213_80%_62%] [&_button]:focus-visible:outline [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-offset-2 [&_button]:focus-visible:outline-foreground/35 [&_p]:m-0"
+      aria-label="RoPE 2D 회전 위치 비교"
+    >
+      <div className="rounded-lg border border-border bg-background p-3.5">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <strong className="text-[13px] font-semibold">
+            자리 번호만큼 2D 회전한 Q · K 비교
+          </strong>
+          <span className="rounded-full border border-border bg-muted/45 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            1칸당 57.3° 회전
+          </span>
         </div>
 
-        <div className={s.pairBtns} role="group" aria-label="비교할 단어 쌍 선택">
+        <div
+          className="mb-3 flex flex-wrap gap-[5px]"
+          role="group"
+          aria-label="비교할 단어 쌍 선택"
+        >
           {PAIRS.map((p, idx) => (
             <button
               key={p.label}
-              className={s.pairBtn}
+              className="rounded-full border border-border bg-background px-[9px] py-1 text-[11px] font-medium text-muted-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-background [@media(hover:hover)]:hover:[&:not([aria-pressed='true'])]:border-foreground/45 [@media(hover:hover)]:hover:[&:not([aria-pressed='true'])]:text-foreground"
               aria-pressed={pairIdx === idx}
               onClick={() => setPairIdx(idx)}
             >
@@ -103,10 +128,10 @@ export function RopeExplorer() {
           ))}
         </div>
 
-        <div className={s.grid}>
-          <div className={s.plotWrap}>
+        <div className="grid grid-cols-1 items-center gap-3 min-[561px]:grid-cols-[1.15fr_1fr]">
+          <div className="flex justify-center">
             <svg
-              className={s.plotSvg}
+              className="block h-auto w-full max-w-[352px]"
               viewBox="0 0 352 252"
               role="img"
               aria-label={`${a.word}와 ${b.word}의 RoPE 회전 각도 ${diffDeg.toFixed(1)}도`}
@@ -189,7 +214,7 @@ export function RopeExplorer() {
               {/* Angle wedge */}
               <path
                 d={wedgePath(80, a.rad, b.rad)}
-                className={s.wedgeFill}
+                className="fill-[hsl(var(--c-bypass)/0.16)] stroke-[hsl(var(--c-bypass)/0.55)] [stroke-width:1.2]"
               />
               <rect
                 x={lx - 29}
@@ -197,7 +222,7 @@ export function RopeExplorer() {
                 width={58}
                 height={20}
                 rx={10}
-                className={s.anglePillBg}
+                className="fill-background stroke-[hsl(var(--c-bypass)/0.75)] [stroke-width:1.3]"
               />
               <text
                 x={lx}
@@ -206,7 +231,7 @@ export function RopeExplorer() {
                 dominantBaseline="central"
                 fontSize={10}
                 fontWeight={700}
-                className={s.anglePillText}
+                className="fill-foreground [font-family:var(--font-geist-mono),ui-monospace,monospace]"
               >
                 {diffDeg.toFixed(1)}°
               </text>
@@ -217,7 +242,7 @@ export function RopeExplorer() {
                 const isSel = idx === pair.a || idx === pair.b;
                 const off = LABEL_OFFSETS[idx];
                 return (
-                  <g key={item.pos} className={s[`tone_${item.tone}`]}>
+                  <g key={item.pos} className={TONE_TEXT[item.tone]}>
                     {isSel && (
                       <>
                         <line
@@ -265,7 +290,9 @@ export function RopeExplorer() {
                       textAnchor={off.anchor}
                       fontSize={11}
                       fontWeight={isSel ? 700 : 500}
-                      className={isSel ? s.lblActive : s.lblMuted}
+                      className={
+                        isSel ? "fill-foreground" : "fill-muted-foreground opacity-70"
+                      }
                     >
                       {item.pos}. {item.word}
                     </text>
@@ -277,22 +304,36 @@ export function RopeExplorer() {
             </svg>
           </div>
 
-          <div className={s.side}>
-            <div className={s.wordList}>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-[5px]">
               {WORDS.map((item, idx) => {
                 const isSel = idx === pair.a || idx === pair.b;
                 return (
                   <div
                     key={item.pos}
-                    className={`${s.wordRow} ${isSel ? s.wordRowSel : ""}`}
+                    className={cn(
+                      "flex items-center justify-between gap-1.5 rounded-md border border-border bg-muted/[0.22] px-[9px] py-1.5 text-[11.5px]",
+                      isSel && "border-foreground/55 bg-muted/55"
+                    )}
                   >
-                    <span className={s.wordLeft}>
-                      <span className={`${s.dot} ${s[`dot_${item.tone}`]}`} aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-foreground">
+                      <span
+                        className={cn(
+                          "h-[7px] w-[7px] shrink-0 rounded-full",
+                          TONE_DOT[item.tone]
+                        )}
+                        aria-hidden="true"
+                      />
                       <span>
                         {item.pos}. {item.word}
                       </span>
                     </span>
-                    <span className={s.coord}>
+                    <span
+                      className={cn(
+                        "whitespace-nowrap [font-family:var(--font-geist-mono),ui-monospace,monospace] text-[10.5px] tabular-nums text-muted-foreground",
+                        isSel && "font-semibold text-foreground"
+                      )}
+                    >
                       {item.deg.toFixed(1)}° · ({item.x.toFixed(2)}, {item.y.toFixed(2)})
                     </span>
                   </div>
@@ -300,23 +341,28 @@ export function RopeExplorer() {
               })}
             </div>
 
-            <div className={s.calcBox} aria-live="polite">
-              <div className={s.calcHead}>
+            <div
+              className="flex flex-col gap-[3px] rounded-md border border-border bg-muted/50 px-2.5 py-[9px]"
+              aria-live="polite"
+            >
+              <div className="text-[11.5px] font-semibold text-foreground">
                 {a.word}({a.pos}) · {b.word}({b.pos}) 내적 (거리 {dist}칸)
               </div>
-              <div className={s.calcFormula}>
+              <div className="[font-family:var(--font-geist-mono),ui-monospace,monospace] text-[10.5px] tabular-nums text-muted-foreground">
                 ({a.x.toFixed(2)} × {b.x.toFixed(2)}) + ({a.y.toFixed(2)} × {b.y.toFixed(2)})
               </div>
-              <div className={s.calcRes}>
+              <div className="mt-0.5 flex items-baseline justify-between gap-2 [font-family:var(--font-geist-mono),ui-monospace,monospace] text-[12.5px] font-bold tabular-nums text-foreground">
                 = {dot >= 0 ? "+" : ""}
                 {dot.toFixed(2)}
-                <span className={s.calcNote}>사잇각 {diffDeg.toFixed(1)}°</span>
+                <span className="font-sans text-[11px] font-medium text-muted-foreground">
+                  사잇각 {diffDeg.toFixed(1)}°
+                </span>
               </div>
             </div>
           </div>
         </div>
 
-        <p className={s.footnote}>
+        <p className="!mt-2.5 text-[11px] text-muted-foreground">
           같은 1칸 차이 버튼 세 개를 차례로 눌러 보세요. 좌표는 계속 바뀌지만 사잇각과 내적(+0.54)은 그대로 유지됩니다.
         </p>
       </div>
