@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
-import s from "./model-scaling.module.css";
+import { cn } from "@/lib/utils";
 
 interface ModelPreset {
   name: string;
@@ -129,55 +129,117 @@ const SAMPLES: ScalingSample[] = [
   },
 ];
 
+const FIGURE =
+  "not-prose my-5 break-keep text-[13px] leading-[1.55] text-foreground [--c-attn:173_58%_36%] [--c-bypass:36_86%_44%] [--c-ffn:10_74%_52%] [--c-head:215_62%_45%] dark:[--c-attn:166_64%_48%] dark:[--c-bypass:42_90%_58%] dark:[--c-ffn:12_82%_62%] dark:[--c-head:213_80%_62%] [&_p]:m-0";
+const CHART_CARD = "rounded-lg border border-border bg-background p-3.5";
+const CHART_HEAD = "mb-2.5 flex flex-wrap items-center justify-between gap-2";
+const CHART_TITLE = "text-[13px] font-semibold text-foreground";
+const LEGEND = "flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground";
+const LEGEND_ITEM = "inline-flex items-center gap-[5px]";
+const SWATCH = "h-[2.5px] w-3 rounded-full";
+const SWATCH_DASH = "h-0 w-3 border-t-2 border-dashed border-current";
+const AXIS_TEXT =
+  "[font-family:var(--font-geist-mono),ui-monospace,monospace] text-[10px] fill-muted-foreground";
+const GRID_H = "stroke-border stroke-[1] opacity-75";
+const GRID_V = "stroke-border stroke-[1] opacity-45";
+const FOOTNOTE = "!mt-2 text-[11px] text-muted-foreground";
+
+const STATUS_PILL_TONE: Record<ScalingSample["tone"], string> = {
+  muted: "bg-muted/55 text-muted-foreground",
+  mid: "bg-muted/35 text-foreground",
+  best: "border-[hsl(var(--c-attn)/0.45)] bg-[hsl(var(--c-attn)/0.13)] text-[hsl(var(--c-attn))]",
+};
+
 export function ScalingSpecTable() {
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="Tiny, Medium, Large 모델 스펙 및 검증 성능 비교">
-      <div className={s.tableWrap}>
-        <table className={s.table}>
+    <figure className={FIGURE} aria-label="Tiny, Medium, Large 모델 스펙 및 검증 성능 비교">
+      <div className="overflow-x-auto rounded-lg border border-border bg-background">
+        <table className="w-full min-w-[520px] border-collapse text-left tabular-nums">
           <thead>
-            <tr>
-              <th>모델</th>
-              <th>구조 (차원)</th>
-              <th>임베딩 vs 블록 비중</th>
-              <th>학습 (L4)</th>
-              <th>검증 BPB</th>
+            <tr className="border-b border-border bg-muted/45">
+              <th className="whitespace-nowrap px-[11px] py-2.5 align-middle text-[11.5px] font-semibold text-muted-foreground">
+                모델
+              </th>
+              <th className="whitespace-nowrap px-[11px] py-2.5 align-middle text-[11.5px] font-semibold text-muted-foreground">
+                구조 (차원)
+              </th>
+              <th className="whitespace-nowrap px-[11px] py-2.5 align-middle text-[11.5px] font-semibold text-muted-foreground">
+                임베딩 vs 블록 비중
+              </th>
+              <th className="whitespace-nowrap px-[11px] py-2.5 align-middle text-[11.5px] font-semibold text-muted-foreground">
+                학습 (L4)
+              </th>
+              <th className="whitespace-nowrap px-[11px] py-2.5 align-middle text-[11.5px] font-semibold text-muted-foreground">
+                검증 BPB
+              </th>
             </tr>
           </thead>
           <tbody>
             {MODELS.map((m) => (
-              <tr key={m.name} className={m.highlight ? s.rowHighlight : undefined}>
-                <td>
-                  <div className={s.modelName}>{m.name}</div>
-                  <div className={s.modelSub}>{m.params}</div>
-                </td>
-                <td>
-                  <div className={s.cellMain}>{m.arch}</div>
-                  <div className={s.cellSub}>d = {m.dModel}</div>
-                </td>
-                <td>
-                  <div className={s.barTrack} aria-hidden="true">
-                    <span className={s.barEmb} style={{ width: `${m.embPct}%` }} />
-                    <span className={s.barBlk} style={{ width: `${100 - m.embPct}%` }} />
+              <tr
+                key={m.name}
+                className={cn(
+                  "border-b border-border/65 last:border-b-0",
+                  m.highlight && "bg-[hsl(var(--c-attn)/0.06)]"
+                )}
+              >
+                <td className="px-[11px] py-2.5 align-middle">
+                  <div className="text-[13px] font-bold text-foreground">{m.name}</div>
+                  <div className="[font-family:var(--font-geist-mono),ui-monospace,monospace] text-[11px] text-muted-foreground">
+                    {m.params}
                   </div>
-                  <div className={s.barLegend}>
+                </td>
+                <td className="px-[11px] py-2.5 align-middle">
+                  <div className="whitespace-nowrap text-[12px] font-medium text-foreground">
+                    {m.arch}
+                  </div>
+                  <div className="whitespace-nowrap text-[11px] text-muted-foreground">
+                    d = {m.dModel}
+                  </div>
+                </td>
+                <td className="px-[11px] py-2.5 align-middle">
+                  <div
+                    className="mb-[5px] flex h-[7px] w-full min-w-[124px] overflow-hidden rounded-full bg-muted"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="bg-foreground/[0.22]"
+                      style={{ width: `${m.embPct}%` }}
+                    />
+                    <span
+                      className="bg-[hsl(var(--c-attn))]"
+                      style={{ width: `${100 - m.embPct}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between gap-2.5 whitespace-nowrap text-[10.5px] text-muted-foreground">
                     <span>임베딩 {m.embPct}%</span>
-                    <strong>블록 {100 - m.embPct}%</strong>
+                    <strong className="font-semibold text-foreground">
+                      블록 {100 - m.embPct}%
+                    </strong>
                   </div>
                 </td>
-                <td>
-                  <div className={s.cellMain}>{m.trainTime}</div>
-                  <div className={s.cellSub}>정상 종료 {m.eos}</div>
+                <td className="px-[11px] py-2.5 align-middle">
+                  <div className="whitespace-nowrap text-[12px] font-medium text-foreground">
+                    {m.trainTime}
+                  </div>
+                  <div className="whitespace-nowrap text-[11px] text-muted-foreground">
+                    정상 종료 {m.eos}
+                  </div>
                 </td>
-                <td>
-                  <div className={s.bpbVal}>{m.bpb}</div>
-                  <span className={s.deltaPill}>{m.delta}</span>
+                <td className="px-[11px] py-2.5 align-middle">
+                  <div className="mb-0.5 [font-family:var(--font-geist-mono),ui-monospace,monospace] text-[13px] font-bold text-foreground">
+                    {m.bpb}
+                  </div>
+                  <span className="inline-block whitespace-nowrap rounded-full bg-[hsl(var(--c-attn)/0.13)] px-[7px] py-px text-[10.5px] font-bold text-[hsl(var(--c-attn))]">
+                    {m.delta}
+                  </span>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className={s.footnote}>
+      <p className={FOOTNOTE}>
         세 모델 모두 BPE 32,768 · 문맥 256토큰 · 헤드당 64차원 기준이며, 배지는 이전 글 NPLM(1.3417) 대비 개선율입니다.
       </p>
     </figure>
@@ -219,124 +281,176 @@ export function ScalingCurveChart() {
   const medLast = MEDIUM_CURVE[MEDIUM_CURVE.length - 1];
   const largeLast = LARGE_CURVE[LARGE_CURVE.length - 1];
 
-  // Position callout box safely above the X-axis ticks (no overlap with 1에폭)
   const boxW = 156;
   const boxH = 22;
   const boxX = crossX - boxW - 14;
   const boxY = crossY + 8;
 
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="모델 크기별 에폭당 검증 BPB 학습 곡선">
-      <div className={s.chartCard}>
-        <div className={s.chartHead}>
-          <strong className={s.chartTitle}>에폭별 검증 BPB 변화 (낮을수록 우수)</strong>
-          <div className={s.legend}>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchTiny}`} />
+    <figure className={FIGURE} aria-label="모델 크기별 에폭당 검증 BPB 학습 곡선">
+      <div className={CHART_CARD}>
+        <div className={CHART_HEAD}>
+          <strong className={CHART_TITLE}>에폭별 검증 BPB 변화 (낮을수록 우수)</strong>
+          <div className={LEGEND}>
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-bypass))]")} />
               Tiny 9M
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchMed}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-head))]")} />
               Medium 34M
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchLarge}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-attn))]")} />
               Large 90M
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatchDash} ${s.swatchNplm}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH_DASH, "text-[hsl(var(--c-ffn))]")} />
               NPLM
             </span>
           </div>
         </div>
 
         <svg
-          className={s.chartSvg}
+          className="block h-auto w-full"
           viewBox={`0 0 ${W} ${H}`}
           role="img"
           aria-label="Tiny, Medium, Large 세 모델의 에폭별 검증 BPB 곡선과 NPLM 기준선 비교"
         >
-          {/* Horizontal grid + Y axis labels */}
           {yTicks.map((t) => {
             const y = sy(t);
             return (
               <g key={t}>
-                <line x1={padL} y1={y} x2={W - padR} y2={y} className={s.gridLine} />
-                <text x={padL - 8} y={y + 3.5} textAnchor="end" className={s.axisText}>
+                <line x1={padL} y1={y} x2={W - padR} y2={y} className={GRID_H} />
+                <text x={padL - 8} y={y + 3.5} textAnchor="end" className={AXIS_TEXT}>
                   {t.toFixed(2)}
                 </text>
               </g>
             );
           })}
 
-          {/* Vertical grid + X axis labels */}
           {xTicks.map((ep) => {
             const x = sx(ep);
             return (
               <g key={ep}>
-                <line x1={x} y1={padT} x2={x} y2={H - padB} className={s.gridLineVert} />
-                <text x={x} y={H - 10} textAnchor="middle" className={s.axisText}>
+                <line x1={x} y1={padT} x2={x} y2={H - padB} className={GRID_V} />
+                <text x={x} y={H - 10} textAnchor="middle" className={AXIS_TEXT}>
                   {ep === 0 ? "0" : `${ep}에폭`}
                 </text>
               </g>
             );
           })}
 
-          {/* NPLM baseline */}
-          <line x1={padL} y1={nplmY} x2={W - padR} y2={nplmY} className={s.lineNplm} />
-          <text x={W - padR + 6} y={nplmY + 3.5} className={`${s.endLabel} ${s.toneNplm}`}>
+          <line
+            x1={padL}
+            y1={nplmY}
+            x2={W - padR}
+            y2={nplmY}
+            className="stroke-[hsl(var(--c-ffn))] opacity-85 [stroke-dasharray:5_4] [stroke-width:1.5]"
+          />
+          <text
+            x={W - padR + 6}
+            y={nplmY + 3.5}
+            className="fill-[hsl(var(--c-ffn))] text-[10.5px] font-bold"
+          >
             NPLM
           </text>
 
-          {/* Guide line from Large 1.88ep breakthrough to Medium 4ep end */}
-          <line x1={crossX} y1={medEndY} x2={sx(4.0)} y2={medEndY} className={s.guideLine} />
+          <line
+            x1={crossX}
+            y1={medEndY}
+            x2={sx(4.0)}
+            y2={medEndY}
+            className="stroke-[hsl(var(--c-head)/0.45)] [stroke-dasharray:3_3] [stroke-width:1.2]"
+          />
 
-          {/* 3 model curves */}
-          <path d={toPath(TINY_CURVE)} className={s.lineTiny} />
-          <path d={toPath(MEDIUM_CURVE)} className={s.lineMed} />
-          <path d={toPath(LARGE_CURVE)} className={s.lineLarge} />
+          <path
+            d={toPath(TINY_CURVE)}
+            className="fill-none stroke-[hsl(var(--c-bypass))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.2]"
+          />
+          <path
+            d={toPath(MEDIUM_CURVE)}
+            className="fill-none stroke-[hsl(var(--c-head))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.2]"
+          />
+          <path
+            d={toPath(LARGE_CURVE)}
+            className="fill-none stroke-[hsl(var(--c-attn))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.8]"
+          />
 
-          {/* End points & right labels */}
-          <circle cx={sx(tinyLast[0])} cy={sy(tinyLast[1])} r={3} className={s.dotTiny} />
-          <text x={W - padR + 6} y={sy(tinyLast[1]) + 3.5} className={`${s.endLabel} ${s.toneTiny}`}>
+          <circle
+            cx={sx(tinyLast[0])}
+            cy={sy(tinyLast[1])}
+            r={3}
+            className="fill-[hsl(var(--c-bypass))]"
+          />
+          <text
+            x={W - padR + 6}
+            y={sy(tinyLast[1]) + 3.5}
+            className="fill-[hsl(var(--c-bypass))] text-[10.5px] font-bold"
+          >
             Tiny
           </text>
 
-          <circle cx={sx(medLast[0])} cy={sy(medLast[1])} r={3} className={s.dotMed} />
-          <text x={W - padR + 6} y={sy(medLast[1]) + 3.5} className={`${s.endLabel} ${s.toneMed}`}>
+          <circle
+            cx={sx(medLast[0])}
+            cy={sy(medLast[1])}
+            r={3}
+            className="fill-[hsl(var(--c-head))]"
+          />
+          <text
+            x={W - padR + 6}
+            y={sy(medLast[1]) + 3.5}
+            className="fill-[hsl(var(--c-head))] text-[10.5px] font-bold"
+          >
             Medium
           </text>
 
-          <circle cx={sx(largeLast[0])} cy={sy(largeLast[1])} r={3.4} className={s.dotLarge} />
+          <circle
+            cx={sx(largeLast[0])}
+            cy={sy(largeLast[1])}
+            r={3.4}
+            className="fill-[hsl(var(--c-attn))]"
+          />
           <text
             x={sx(largeLast[0]) + 8}
             y={sy(largeLast[1]) + 3.5}
-            className={`${s.endLabel} ${s.toneLarge}`}
+            className="fill-[hsl(var(--c-attn))] text-[10.5px] font-bold"
           >
             Large (3에폭)
           </text>
 
-          {/* Breakthrough marker at 1.88ep */}
-          <circle cx={crossX} cy={crossY} r={4.5} className={s.crossRing} />
+          <circle
+            cx={crossX}
+            cy={crossY}
+            r={4.5}
+            className="fill-background stroke-[hsl(var(--c-attn))] [stroke-width:2.4]"
+          />
           <line
             x1={crossX - 4}
             y1={crossY + 3}
             x2={boxX + boxW}
             y2={boxY + boxH / 2}
-            className={s.calloutStem}
+            className="stroke-[hsl(var(--c-attn)/0.75)] [stroke-dasharray:3_2] [stroke-width:1.2]"
           />
-          <rect x={boxX} y={boxY} width={boxW} height={boxH} rx={6} className={s.calloutBg} />
+          <rect
+            x={boxX}
+            y={boxY}
+            width={boxW}
+            height={boxH}
+            rx={6}
+            className="fill-background stroke-[hsl(var(--c-attn)/0.65)] [stroke-width:1.2]"
+          />
           <text
             x={boxX + boxW / 2}
             y={boxY + boxH / 2 + 3.5}
             textAnchor="middle"
-            className={s.calloutText}
+            className="fill-[hsl(var(--c-attn))] text-[10.5px] font-semibold"
           >
             1.88에폭에 Medium 4에폭 돌파
           </text>
         </svg>
 
-        <p className={s.footnote}>
+        <p className={FOOTNOTE}>
           학습 중 2,000스텝마다 측정한 고정 검증 구간(500블록) BPB 추이입니다.
         </p>
       </div>
@@ -346,30 +460,49 @@ export function ScalingCurveChart() {
 
 export function ScalingOutputComparison() {
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="모델 크기별 동일 프롬프트 생성 비교">
-      <div className={s.sampleCard}>
-        <div className={s.promptBar}>
-          <span className={s.promptTag}>동일 프롬프트</span>
-          <strong className={s.promptText}>과학 기술은</strong>
-          <span className={s.promptMeta}>T = 0.8 · top_k = 50</span>
+    <figure className={FIGURE} aria-label="모델 크기별 동일 프롬프트 생성 비교">
+      <div className="overflow-hidden rounded-lg border border-border bg-background">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-[9px]">
+          <span className="text-[10.5px] font-semibold text-muted-foreground">
+            동일 프롬프트
+          </span>
+          <strong className="text-[12.5px] font-bold text-foreground">과학 기술은</strong>
+          <span className="ml-auto [font-family:var(--font-geist-mono),ui-monospace,monospace] text-[10.5px] text-muted-foreground">
+            T = 0.8 · top_k = 50
+          </span>
         </div>
 
-        <div className={s.sampleRows}>
+        <div className="flex flex-col">
           {SAMPLES.map((item) => (
             <div
               key={item.model}
-              className={`${s.sampleRow} ${item.tone === "best" ? s.sampleRowBest : ""}`}
+              className={cn(
+                "flex flex-col gap-[5px] border-b border-border/65 px-3 py-[11px] last:border-b-0",
+                item.tone === "best" && "bg-[hsl(var(--c-attn)/0.045)]"
+              )}
             >
-              <div className={s.sampleHead}>
-                <span className={s.sampleModel}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-baseline gap-1.5 text-[12.5px] text-foreground">
                   <strong>{item.model}</strong>
-                  <span className={s.sampleParams}>{item.params}</span>
+                  <span className="[font-family:var(--font-geist-mono),ui-monospace,monospace] text-[11px] text-muted-foreground">
+                    {item.params}
+                  </span>
                 </span>
-                <span className={`${s.statusPill} ${s[`status_${item.tone}`]}`}>
+                <span
+                  className={cn(
+                    "rounded-full border border-border px-[7px] py-px text-[10.5px] font-semibold",
+                    STATUS_PILL_TONE[item.tone]
+                  )}
+                >
                   {item.status}
                 </span>
               </div>
-              <p className={item.tone === "muted" ? s.sampleTextMuted : s.sampleText}>
+              <p
+                className={cn(
+                  "text-[12.5px] leading-[1.55]",
+                  item.tone === "muted" ? "text-muted-foreground" : "text-foreground"
+                )}
+              >
                 {item.text}
               </p>
             </div>
@@ -439,7 +572,6 @@ function OverfitPanel({
     .map(([ep, tr], i) => `${i === 0 ? "M" : "L"} ${sx(ep).toFixed(1)} ${sy(tr).toFixed(1)}`)
     .join(" ");
 
-  // Shaded area polygon between val curve (top) and train curve (bottom)
   const areaPoints = [
     ...points.map(([ep, , va]) => `${sx(ep).toFixed(1)},${sy(va).toFixed(1)}`),
     ...[...points].reverse().map(([ep, tr]) => `${sx(ep).toFixed(1)},${sy(tr).toFixed(1)}`),
@@ -451,17 +583,29 @@ function OverfitPanel({
   const lastVaY = sy(last[2]);
 
   return (
-    <div className={s.overfitPanel}>
-      <div className={s.overfitPanelHead}>
+    <div className="rounded-md border border-border bg-muted/[0.22] p-2.5">
+      <div className="mb-1.5 flex items-center justify-between gap-1.5">
         <span>
-          <strong className={s.gapName}>{title}</strong>
-          <span className={s.gapSub}> {sub}</span>
+          <strong className="text-[12.5px] font-bold text-foreground">{title}</strong>
+          <span className="[font-family:var(--font-geist-mono),ui-monospace,monospace] text-[10.5px] text-muted-foreground">
+            {" "}
+            {sub}
+          </span>
         </span>
-        <span className={`${s.ratioPill} ${hot ? s.ratioHot : ""}`}>{gapText}</span>
+        <span
+          className={cn(
+            "whitespace-nowrap rounded-full px-[7px] py-px text-[10px] font-bold tabular-nums",
+            hot
+              ? "bg-[hsl(var(--c-ffn)/0.14)] text-[hsl(var(--c-ffn))]"
+              : "bg-muted/75 text-muted-foreground"
+          )}
+        >
+          {gapText}
+        </span>
       </div>
 
       <svg
-        className={s.chartSvg}
+        className="block h-auto w-full"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={`${title} 모델의 학습 손실과 검증 손실 변화 곡선`}
@@ -470,8 +614,8 @@ function OverfitPanel({
           const y = sy(t);
           return (
             <g key={t}>
-              <line x1={padL} y1={y} x2={W - padR} y2={y} className={s.gridLine} />
-              <text x={padL - 6} y={y + 3.5} textAnchor="end" className={s.axisText}>
+              <line x1={padL} y1={y} x2={W - padR} y2={y} className={GRID_H} />
+              <text x={padL - 6} y={y + 3.5} textAnchor="end" className={AXIS_TEXT}>
                 {t.toFixed(1)}
               </text>
             </g>
@@ -482,25 +626,48 @@ function OverfitPanel({
           const x = sx(ep);
           return (
             <g key={ep}>
-              <line x1={x} y1={padT} x2={x} y2={H - padB} className={s.gridLineVert} />
-              <text x={x} y={H - 8} textAnchor="middle" className={s.axisText}>
+              <line x1={x} y1={padT} x2={x} y2={H - padB} className={GRID_V} />
+              <text x={x} y={H - 8} textAnchor="middle" className={AXIS_TEXT}>
                 {ep}에폭
               </text>
             </g>
           );
         })}
 
-        {/* Shaded overfitting gap */}
-        <polygon points={areaPoints} className={hot ? s.gapAreaHot : s.gapAreaSoft} />
+        <polygon
+          points={areaPoints}
+          className={
+            hot ? "fill-[hsl(var(--c-ffn)/0.2)]" : "fill-[hsl(var(--c-bypass)/0.16)]"
+          }
+        />
 
-        {/* Train (dashed) & Val (solid) */}
-        <path d={trainPath} className={s.lineTrain} />
-        <path d={valPath} className={hot ? s.lineValHot : s.lineValSoft} />
+        <path
+          d={trainPath}
+          className="fill-none stroke-muted-foreground [stroke-dasharray:4_3] [stroke-width:1.7]"
+        />
+        <path
+          d={valPath}
+          className={
+            hot
+              ? "fill-none stroke-[hsl(var(--c-ffn))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.4]"
+              : "fill-none stroke-[hsl(var(--c-bypass))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.2]"
+          }
+        />
 
-        {/* End gap bracket */}
-        <line x1={lastX} y1={lastVaY} x2={lastX} y2={lastTrY} className={s.gapBracket} />
-        <circle cx={lastX} cy={lastVaY} r={2.8} className={hot ? s.dotValHot : s.dotValSoft} />
-        <circle cx={lastX} cy={lastTrY} r={2.5} className={s.dotTrain} />
+        <line
+          x1={lastX}
+          y1={lastVaY}
+          x2={lastX}
+          y2={lastTrY}
+          className="stroke-foreground/40 [stroke-width:1.2]"
+        />
+        <circle
+          cx={lastX}
+          cy={lastVaY}
+          r={2.8}
+          className={hot ? "fill-[hsl(var(--c-ffn))]" : "fill-[hsl(var(--c-bypass))]"}
+        />
+        <circle cx={lastX} cy={lastTrY} r={2.5} className="fill-muted-foreground" />
       </svg>
     </div>
   );
@@ -508,23 +675,25 @@ function OverfitPanel({
 
 export function OverfitGapChart() {
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="Tiny와 Large의 학습 손실 대비 검증 손실 격차 비교">
-      <div className={s.chartCard}>
-        <div className={s.chartHead}>
-          <strong className={s.chartTitle}>학습 손실 vs 검증 손실 (두 선 사이가 과적합 격차)</strong>
-          <div className={s.legend}>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchVal}`} />
+    <figure className={FIGURE} aria-label="Tiny와 Large의 학습 손실 대비 검증 손실 격차 비교">
+      <div className={CHART_CARD}>
+        <div className={CHART_HEAD}>
+          <strong className={CHART_TITLE}>
+            학습 손실 vs 검증 손실 (두 선 사이가 과적합 격차)
+          </strong>
+          <div className={LEGEND}>
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-ffn))]")} />
               검증 손실 (실전)
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatchDash} ${s.swatchTrain}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH_DASH, "text-muted-foreground")} />
               학습 손실 (연습)
             </span>
           </div>
         </div>
 
-        <div className={s.overfitGrid}>
+        <div className="grid grid-cols-1 gap-2.5 min-[561px]:grid-cols-2">
           <OverfitPanel
             title="Tiny"
             sub="8.95M"
@@ -546,7 +715,7 @@ export function OverfitGapChart() {
           />
         </div>
 
-        <p className={s.footnote}>
+        <p className={FOOTNOTE}>
           두 그래프 모두 Y축 간격을 1.10 CE로 동일하게 맞췄습니다. Large는 2에폭 이후 연습 손실만 빠르게 내려가며 두 선 사이 띠가 넓어집니다.
         </p>
       </div>
@@ -580,132 +749,134 @@ export function TemperatureSweepChart() {
   const sweetX2 = sx(3) + 24;
 
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="온도별 4-gram 반복률 변화">
-      <div className={s.chartCard}>
-        <div className={s.chartHead}>
-          <strong className={s.chartTitle}>온도별 구절 반복률 (낮을수록 자연스러움)</strong>
-          <div className={s.legend}>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchTiny}`} />
+    <figure className={FIGURE} aria-label="온도별 4-gram 반복률 변화">
+      <div className={CHART_CARD}>
+        <div className={CHART_HEAD}>
+          <strong className={CHART_TITLE}>온도별 구절 반복률 (낮을수록 자연스러움)</strong>
+          <div className={LEGEND}>
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-bypass))]")} />
               Tiny 9M
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchMed}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-head))]")} />
               Medium 34M
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchLarge}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-attn))]")} />
               Large 90M
             </span>
           </div>
         </div>
 
         <svg
-          className={s.chartSvg}
+          className="block h-auto w-full"
           viewBox={`0 0 ${W} ${H}`}
           role="img"
           aria-label="온도 0.0부터 1.3까지 모델 크기별 4-gram 반복률 추이"
         >
-          {/* Recommended temperature zone (0.7 ~ 1.0) */}
           <rect
             x={sweetX1}
             y={padT}
             width={sweetX2 - sweetX1}
             height={plotH}
             rx={6}
-            className={s.sweetZone}
+            className="fill-[hsl(var(--c-attn)/0.08)]"
           />
           <text
             x={(sweetX1 + sweetX2) / 2}
             y={padT - 9}
             textAnchor="middle"
-            className={s.sweetLabel}
+            className="fill-[hsl(var(--c-attn))] text-[10px] font-semibold"
           >
             권장 구간
           </text>
 
-          {/* Horizontal grid + Y labels */}
           {yTicks.map((t) => {
             const y = sy(t);
             return (
               <g key={t}>
-                <line x1={padL} y1={y} x2={W - padR} y2={y} className={s.gridLine} />
-                <text x={padL - 8} y={y + 3.5} textAnchor="end" className={s.axisText}>
+                <line x1={padL} y1={y} x2={W - padR} y2={y} className={GRID_H} />
+                <text x={padL - 8} y={y + 3.5} textAnchor="end" className={AXIS_TEXT}>
                   {t}%
                 </text>
               </g>
             );
           })}
 
-          {/* X labels */}
           {TEMP_XS.map((temp, i) => (
-            <text key={temp} x={sx(i)} y={H - 9} textAnchor="middle" className={s.axisText}>
+            <text key={temp} x={sx(i)} y={H - 9} textAnchor="middle" className={AXIS_TEXT}>
               T={temp.toFixed(1)}
             </text>
           ))}
 
-          {/* Curves */}
-          <path d={toPath(TEMP_TINY)} className={s.lineTiny} />
-          <path d={toPath(TEMP_MED)} className={s.lineMed} />
-          <path d={toPath(TEMP_LARGE)} className={s.lineLarge} />
+          <path
+            d={toPath(TEMP_TINY)}
+            className="fill-none stroke-[hsl(var(--c-bypass))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.2]"
+          />
+          <path
+            d={toPath(TEMP_MED)}
+            className="fill-none stroke-[hsl(var(--c-head))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.2]"
+          />
+          <path
+            d={toPath(TEMP_LARGE)}
+            className="fill-none stroke-[hsl(var(--c-attn))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.8]"
+          />
 
-          {/* Points */}
           {TEMP_TINY.map((v, i) => (
-            <circle key={`t-${i}`} cx={sx(i)} cy={sy(v)} r={3.2} className={s.dotTiny} />
+            <circle
+              key={`t-${i}`}
+              cx={sx(i)}
+              cy={sy(v)}
+              r={3.2}
+              className="fill-[hsl(var(--c-bypass))]"
+            />
           ))}
           {TEMP_MED.map((v, i) => (
-            <circle key={`m-${i}`} cx={sx(i)} cy={sy(v)} r={3.2} className={s.dotMed} />
+            <circle
+              key={`m-${i}`}
+              cx={sx(i)}
+              cy={sy(v)}
+              r={3.2}
+              className="fill-[hsl(var(--c-head))]"
+            />
           ))}
           {TEMP_LARGE.map((v, i) => (
-            <circle key={`l-${i}`} cx={sx(i)} cy={sy(v)} r={3.6} className={s.dotLarge} />
+            <circle
+              key={`l-${i}`}
+              cx={sx(i)}
+              cy={sy(v)}
+              r={3.6}
+              className="fill-[hsl(var(--c-attn))]"
+            />
           ))}
 
-          {/* Value annotations at T=0.7 */}
-          <text x={sx(2) + 8} y={sy(17.48) - 2} className={`${s.endLabel} ${s.toneTiny}`}>
+          <text
+            x={sx(2) + 8}
+            y={sy(17.48) - 2}
+            className="fill-[hsl(var(--c-bypass))] text-[10.5px] font-bold"
+          >
             17.5%
           </text>
-          <text x={sx(2) + 8} y={sy(6.54) - 4} className={`${s.endLabel} ${s.toneMed}`}>
+          <text
+            x={sx(2) + 8}
+            y={sy(6.54) - 4}
+            className="fill-[hsl(var(--c-head))] text-[10.5px] font-bold"
+          >
             6.5%
           </text>
-          <text x={sx(2) + 8} y={sy(3.06) + 12} className={`${s.endLabel} ${s.toneLarge}`}>
+          <text
+            x={sx(2) + 8}
+            y={sy(3.06) + 12}
+            className="fill-[hsl(var(--c-attn))] text-[10.5px] font-bold"
+          >
             3.1%
           </text>
         </svg>
 
-        <p className={s.footnote}>
+        <p className={FOOTNOTE}>
           10개 프롬프트 기준 4-gram 반복률 실측. T = 1.3에서는 반복이 사라지지만 문맥 이탈과 비문이 늘어납니다.
         </p>
-      </div>
-    </figure>
-  );
-}
-
-const HALLUCINATIONS = [
-  {
-    prompt: "부산은",
-    tag: "사실 오류",
-    text: "부산은 일본의 행정 구역 가운데 하나로, 행정 구역상으로는 도쿄도 오타구 일부에 속한다.",
-  },
-  {
-    prompt: "이 회사는",
-    tag: "시간 모순",
-    text: "이 회사는 2012년 5월 21일에 파산했으며 그 이전인 2015년 2월 23일에 파산했다.",
-  },
-];
-
-export function HallucinationExamples() {
-  return (
-    <figure className={`not-prose ${s.figure}`} aria-label="트랜스포머 모델의 환각 생성 예시">
-      <div className={s.halGrid}>
-        {HALLUCINATIONS.map((h) => (
-          <div key={h.prompt} className={s.halCard}>
-            <div className={s.halHead}>
-              <strong className={s.halPrompt}>{h.prompt}</strong>
-              <span className={s.halTag}>{h.tag}</span>
-            </div>
-            <p className={s.halText}>{h.text}</p>
-          </div>
-        ))}
       </div>
     </figure>
   );
@@ -823,29 +994,29 @@ export function GrokkingChart() {
   const flipTooltipLeft = active ? hx > padL + plotW * 0.62 : false;
 
   return (
-    <figure className={`not-prose ${s.figure}`} aria-label="그로킹 실험 학습 정확도 및 검증 정확도 변화">
-      <div className={s.chartCard}>
-        <div className={s.chartHead}>
-          <strong className={s.chartTitle}>나머지 덧셈 그로킹 실험</strong>
-          <div className={s.legend}>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchMed}`} />
+    <figure className={FIGURE} aria-label="그로킹 실험 학습 정확도 및 검증 정확도 변화">
+      <div className={CHART_CARD}>
+        <div className={CHART_HEAD}>
+          <strong className={CHART_TITLE}>나머지 덧셈 그로킹 실험</strong>
+          <div className={LEGEND}>
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-head))]")} />
               학습 정확도
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatch} ${s.swatchLarge}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH, "bg-[hsl(var(--c-attn))]")} />
               검증 (Weight Decay 켬)
             </span>
-            <span className={s.legendItem}>
-              <span className={`${s.swatchDash} ${s.swatchTrain}`} />
+            <span className={LEGEND_ITEM}>
+              <span className={cn(SWATCH_DASH, "text-muted-foreground")} />
               검증 (Weight Decay 끔)
             </span>
           </div>
         </div>
 
-        <div className={s.grokCanvasWrap}>
+        <div className="relative">
           <svg
-            className={`${s.chartSvg} ${s.grokInteractive}`}
+            className="block h-auto w-full cursor-crosshair touch-pan-y"
             viewBox={`0 0 ${W} ${H}`}
             role="img"
             aria-label="학습 정확도가 75스텝에 100%에 도달한 뒤 Weight Decay를 켠 모델의 검증 정확도가 3000스텝 부근에서 급등해 5400스텝에 최고 99.1%에 도달하고, 끈 모델은 8000스텝까지 3.6%에 머무는 그로킹 곡선"
@@ -853,35 +1024,37 @@ export function GrokkingChart() {
             onPointerDown={handlePointer}
             onPointerLeave={() => setHoverIdx(null)}
           >
-            {/* Y-axis title */}
-            <text x={padL - 8} y={padT - 10} textAnchor="end" className={s.axisTitle}>
+            <text
+              x={padL - 8}
+              y={padT - 10}
+              textAnchor="end"
+              className="fill-muted-foreground text-[10.5px] font-semibold"
+            >
               정확도
             </text>
 
-            {/* Horizontal grid + Y labels */}
             {yTicks.map((t) => {
               const y = sy(t);
               return (
                 <g key={t}>
-                  <line x1={padL} y1={y} x2={W - padR} y2={y} className={s.gridLine} />
-                  <text x={padL - 8} y={y + 3.5} textAnchor="end" className={s.axisText}>
+                  <line x1={padL} y1={y} x2={W - padR} y2={y} className={GRID_H} />
+                  <text x={padL - 8} y={y + 3.5} textAnchor="end" className={AXIS_TEXT}>
                     {t}%
                   </text>
                 </g>
               );
             })}
 
-            {/* Vertical log grid + X labels */}
             {xTicks.map((st) => {
               const x = sx(st);
               return (
                 <g key={st}>
-                  <line x1={x} y1={padT} x2={x} y2={H - padB} className={s.gridLineVert} />
+                  <line x1={x} y1={padT} x2={x} y2={H - padB} className={GRID_V} />
                   <text
                     x={x}
                     y={H - padB + 15}
                     textAnchor={st === 8000 ? "end" : "middle"}
-                    className={s.axisText}
+                    className={AXIS_TEXT}
                   >
                     {st.toLocaleString()}
                   </text>
@@ -889,17 +1062,28 @@ export function GrokkingChart() {
               );
             })}
 
-            {/* X-axis title */}
-            <text x={padL + plotW / 2} y={H - 5} textAnchor="middle" className={s.axisTitle}>
+            <text
+              x={padL + plotW / 2}
+              y={H - 5}
+              textAnchor="middle"
+              className="fill-muted-foreground text-[10.5px] font-semibold"
+            >
               학습 스텝 (로그 스케일)
             </text>
 
-            {/* Curves */}
-            <path d={valWd0Path} className={s.lineTrain} />
-            <path d={trainPath} className={s.lineMed} style={{ strokeWidth: 1.8 }} />
-            <path d={valWd1Path} className={s.lineLarge} style={{ strokeWidth: 2.1 }} />
+            <path
+              d={valWd0Path}
+              className="fill-none stroke-muted-foreground [stroke-dasharray:4_3] [stroke-width:1.7]"
+            />
+            <path
+              d={trainPath}
+              className="fill-none stroke-[hsl(var(--c-head))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.8]"
+            />
+            <path
+              d={valWd1Path}
+              className="fill-none stroke-[hsl(var(--c-attn))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2.1]"
+            />
 
-            {/* Interactive crosshair & snapped points */}
             {active && activeWd0 !== null && (
               <g pointerEvents="none">
                 <line
@@ -907,25 +1091,40 @@ export function GrokkingChart() {
                   y1={padT}
                   x2={hx}
                   y2={H - padB}
-                  className={s.crosshairLine}
+                  className="stroke-foreground/35 [stroke-dasharray:3_3] [stroke-width:1]"
                 />
                 <line
                   x1={padL}
                   y1={hyVal1}
                   x2={hx}
                   y2={hyVal1}
-                  className={s.crosshairH}
+                  className="stroke-[hsl(var(--c-attn)/0.35)] [stroke-dasharray:3_3] [stroke-width:1]"
                 />
-                <circle cx={hx} cy={hyVal0} r={3.4} className={s.hoverDotMuted} />
-                <circle cx={hx} cy={hyTrain} r={3.8} className={s.hoverDotMed} />
-                <circle cx={hx} cy={hyVal1} r={4.2} className={s.hoverDotLarge} />
+                <circle
+                  cx={hx}
+                  cy={hyVal0}
+                  r={3.4}
+                  className="fill-background stroke-muted-foreground [stroke-width:2]"
+                />
+                <circle
+                  cx={hx}
+                  cy={hyTrain}
+                  r={3.8}
+                  className="fill-background stroke-[hsl(var(--c-head))] [stroke-width:2.2]"
+                />
+                <circle
+                  cx={hx}
+                  cy={hyVal1}
+                  r={4.2}
+                  className="fill-background stroke-[hsl(var(--c-attn))] [stroke-width:2.4]"
+                />
               </g>
             )}
           </svg>
 
           {active && activeWd0 !== null && (
             <div
-              className={s.grokTooltip}
+              className="pointer-events-none absolute top-7 z-[5] min-w-[146px] rounded-lg border border-border bg-background/[0.94] px-2.5 py-2 text-[11px] tabular-nums shadow-[0_4px_14px_hsl(var(--foreground)/0.08)] backdrop-blur-[4px]"
               style={{
                 left: `${(hx / W) * 100}%`,
                 transform: flipTooltipLeft
@@ -933,31 +1132,35 @@ export function GrokkingChart() {
                   : "translate(10px, 0)",
               }}
             >
-              <div className={s.grokTooltipStep}>
+              <div className="mb-[5px] border-b border-border pb-1 [font-family:var(--font-geist-mono),ui-monospace,monospace] text-[11px] font-bold text-foreground">
                 {active[0].toLocaleString()} 스텝
               </div>
-              <div className={s.grokTooltipRow}>
-                <span className={s.grokTooltipKey}>
-                  <span className={`${s.swatch} ${s.swatchMed}`} />
+              <div className="flex items-center justify-between gap-2.5 leading-[1.6]">
+                <span className="inline-flex items-center gap-[5px] text-muted-foreground">
+                  <span className={cn(SWATCH, "bg-[hsl(var(--c-head))]")} />
                   학습 정확도
                 </span>
-                <strong className={s.grokTooltipVal}>{active[1].toFixed(1)}%</strong>
+                <strong className="[font-family:var(--font-geist-mono),ui-monospace,monospace] font-bold text-foreground">
+                  {active[1].toFixed(1)}%
+                </strong>
               </div>
-              <div className={s.grokTooltipRow}>
-                <span className={s.grokTooltipKey}>
-                  <span className={`${s.swatch} ${s.swatchLarge}`} />
+              <div className="flex items-center justify-between gap-2.5 leading-[1.6]">
+                <span className="inline-flex items-center gap-[5px] text-muted-foreground">
+                  <span className={cn(SWATCH, "bg-[hsl(var(--c-attn))]")} />
                   검증 (WD 켬)
                 </span>
-                <strong className={`${s.grokTooltipVal} ${s.grokValLarge}`}>
+                <strong className="[font-family:var(--font-geist-mono),ui-monospace,monospace] font-bold text-[hsl(var(--c-attn))]">
                   {active[2].toFixed(1)}%
                 </strong>
               </div>
-              <div className={s.grokTooltipRow}>
-                <span className={s.grokTooltipKey}>
-                  <span className={`${s.swatchDash} ${s.swatchTrain}`} />
+              <div className="flex items-center justify-between gap-2.5 leading-[1.6]">
+                <span className="inline-flex items-center gap-[5px] text-muted-foreground">
+                  <span className={cn(SWATCH_DASH, "text-muted-foreground")} />
                   검증 (WD 끔)
                 </span>
-                <strong className={s.grokTooltipVal}>{activeWd0.toFixed(1)}%</strong>
+                <strong className="[font-family:var(--font-geist-mono),ui-monospace,monospace] font-bold text-foreground">
+                  {activeWd0.toFixed(1)}%
+                </strong>
               </div>
             </div>
           )}
