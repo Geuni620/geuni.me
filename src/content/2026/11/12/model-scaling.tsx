@@ -1,3 +1,6 @@
+"use client";
+
+import { useState, type PointerEvent } from "react";
 import s from "./model-scaling.module.css";
 
 interface ModelPreset {
@@ -703,6 +706,262 @@ export function HallucinationExamples() {
             <p className={s.halText}>{h.text}</p>
           </div>
         ))}
+      </div>
+    </figure>
+  );
+}
+
+// Real Grokking experiment: (a + b) mod 31, 384 train / 577 val, 2-layer Transformer (104K params), full 8,000 steps
+type GrokPoint = readonly [number, number, number]; // [step, trainAcc%, valAcc%]
+
+const GROK_WD1: readonly GrokPoint[] = [
+  [1, 2.9, 2.8], [3, 5.0, 2.4], [5, 5.7, 1.7], [7, 6.2, 1.7], [9, 7.3, 1.9], [11, 9.4, 0.5],
+  [13, 11.7, 0.5], [15, 11.5, 0.4], [17, 14.1, 0.2], [19, 15.9, 0.5], [21, 18.0, 0.7], [23, 21.1, 0.2],
+  [25, 26.0, 0.0], [27, 32.0, 0.0], [29, 38.5, 0.0], [31, 44.5, 0.0], [33, 53.6, 0.0], [35, 60.4, 0.0],
+  [37, 65.9, 0.0], [39, 70.0, 0.0], [41, 75.5, 0.0], [43, 80.2, 0.2], [45, 84.6, 0.0], [47, 89.3, 0.2],
+  [49, 94.3, 0.2], [50, 95.0, 0.2], [75, 100.0, 1.4], [100, 100.0, 1.4], [125, 100.0, 1.4], [150, 100.0, 1.9],
+  [175, 100.0, 1.7], [200, 100.0, 2.1], [225, 100.0, 2.4], [250, 100.0, 2.1], [275, 100.0, 2.8], [300, 100.0, 3.6],
+  [325, 100.0, 4.7], [350, 59.1, 0.7], [375, 100.0, 1.7], [400, 100.0, 3.1], [425, 100.0, 4.0], [450, 100.0, 4.3],
+  [475, 100.0, 5.4], [500, 99.2, 2.1], [550, 100.0, 4.7], [600, 100.0, 6.4], [650, 98.7, 3.1], [700, 100.0, 5.9],
+  [750, 100.0, 8.3], [800, 98.4, 4.9], [850, 100.0, 9.2], [900, 100.0, 12.3], [950, 73.2, 8.2], [1000, 100.0, 10.4],
+  [1050, 100.0, 12.8], [1100, 100.0, 16.6], [1150, 100.0, 13.9], [1200, 100.0, 19.2], [1250, 100.0, 22.5], [1300, 100.0, 20.4],
+  [1350, 100.0, 23.7], [1400, 100.0, 26.5], [1450, 100.0, 19.9], [1500, 100.0, 26.5], [1550, 100.0, 28.4], [1600, 93.5, 20.6],
+  [1650, 100.0, 29.3], [1700, 100.0, 30.3], [1750, 99.5, 25.7], [1800, 100.0, 30.3], [1850, 100.0, 30.5], [1900, 100.0, 31.0],
+  [1950, 100.0, 32.1], [2000, 98.7, 28.6], [2100, 100.0, 33.6], [2200, 100.0, 35.9], [2300, 100.0, 35.9], [2400, 100.0, 37.4],
+  [2500, 100.0, 42.8], [2600, 100.0, 48.7], [2700, 100.0, 61.7], [2800, 100.0, 64.3], [2900, 100.0, 77.3], [3000, 100.0, 87.2],
+  [3100, 100.0, 85.1], [3200, 100.0, 92.5], [3300, 100.0, 92.9], [3400, 100.0, 93.2], [3500, 100.0, 95.8], [3600, 100.0, 96.5],
+  [3700, 100.0, 96.5], [3800, 100.0, 91.2], [3900, 100.0, 97.8], [4000, 100.0, 96.2], [4100, 100.0, 98.1], [4200, 100.0, 89.6],
+  [4300, 100.0, 96.5], [4400, 100.0, 98.6], [4500, 100.0, 93.1], [4600, 55.5, 45.6], [4700, 100.0, 97.6], [4800, 100.0, 96.5],
+  [4900, 99.7, 82.3], [5000, 100.0, 96.9], [5100, 100.0, 96.9], [5200, 100.0, 96.7], [5300, 98.7, 80.8], [5400, 100.0, 99.1],
+  [5500, 100.0, 96.7], [5600, 100.0, 93.8], [5700, 97.9, 84.9], [5800, 100.0, 96.9], [5900, 100.0, 96.9], [6000, 100.0, 92.7],
+  [6100, 100.0, 97.6], [6200, 100.0, 97.0], [6300, 100.0, 94.8], [6400, 22.1, 13.7], [6500, 100.0, 97.8], [6600, 100.0, 97.0],
+  [6700, 100.0, 90.1], [6800, 100.0, 97.0], [6900, 100.0, 96.9], [7000, 100.0, 97.0], [7100, 100.0, 95.3], [7200, 100.0, 98.1],
+  [7300, 100.0, 96.5], [7400, 100.0, 96.2], [7500, 100.0, 94.3], [7600, 75.8, 61.4], [7700, 100.0, 97.0], [7800, 100.0, 95.3],
+  [7900, 100.0, 94.1], [8000, 90.6, 70.4],
+];
+
+const GROK_WD0_VAL: readonly (readonly [number, number])[] = [
+  [1, 2.6], [3, 2.4], [5, 1.9], [7, 1.7], [9, 1.9], [11, 0.4], [13, 0.5], [15, 0.0],
+  [17, 0.4], [19, 0.5], [21, 0.7], [23, 0.2], [25, 0.0], [27, 0.4], [29, 0.0], [31, 0.0],
+  [33, 0.0], [35, 0.0], [37, 0.0], [39, 0.0], [41, 0.0], [43, 0.2], [45, 0.4], [47, 0.4],
+  [49, 0.2], [50, 0.5], [75, 0.5], [100, 0.5], [125, 0.7], [150, 0.7], [175, 0.7], [200, 0.9],
+  [225, 0.9], [250, 0.9], [275, 0.9], [300, 0.9], [325, 0.9], [350, 0.9], [375, 0.9], [400, 1.0],
+  [425, 1.0], [450, 1.0], [475, 1.0], [500, 1.2], [550, 1.2], [600, 1.4], [650, 1.4], [700, 1.4],
+  [750, 1.6], [800, 1.6], [850, 1.6], [900, 1.7], [950, 1.7], [1000, 1.7], [1050, 1.9], [1100, 1.7],
+  [1150, 1.7], [1200, 1.9], [1250, 2.2], [1300, 2.6], [1350, 1.7], [1400, 1.7], [1450, 1.6], [1500, 1.6],
+  [1550, 1.0], [1600, 1.0], [1650, 1.2], [1700, 1.2], [1750, 1.0], [1800, 1.0], [1850, 1.0], [1900, 1.0],
+  [1950, 1.0], [2000, 1.2], [2100, 1.2], [2200, 1.2], [2300, 1.4], [2400, 1.6], [2500, 2.4], [2600, 2.2],
+  [2700, 2.2], [2800, 2.2], [2900, 2.9], [3000, 2.8], [3100, 2.9], [3200, 3.3], [3300, 2.9], [3400, 2.8],
+  [3500, 2.9], [3600, 3.1], [3700, 2.9], [3800, 3.1], [3900, 2.8], [4000, 3.1], [4100, 3.1], [4200, 3.1],
+  [4300, 3.1], [4400, 3.1], [4500, 3.3], [4600, 3.3], [4700, 3.1], [4800, 3.5], [4900, 3.1], [5000, 3.3],
+  [5100, 3.3], [5200, 3.3], [5300, 3.1], [5400, 3.1], [5500, 2.9], [5600, 3.3], [5700, 2.9], [5800, 3.1],
+  [5900, 3.5], [6000, 2.9], [6100, 3.1], [6200, 3.1], [6300, 2.9], [6400, 2.6], [6500, 3.1], [6600, 3.1],
+  [6700, 3.3], [6800, 3.1], [6900, 3.3], [7000, 3.3], [7100, 3.6], [7200, 3.3], [7300, 3.6], [7400, 3.5],
+  [7500, 3.5], [7600, 3.3], [7700, 3.5], [7800, 3.8], [7900, 3.6], [8000, 3.6],
+];
+
+export function GrokkingChart() {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const W = 580;
+  const H = 264;
+  const padL = 46;
+  const padR = 16;
+  const padT = 26;
+  const padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const logMin = Math.log10(1);
+  const logMax = Math.log10(8000);
+  const sx = (step: number) =>
+    padL + ((Math.log10(Math.max(1, step)) - logMin) / (logMax - logMin)) * plotW;
+  const sy = (acc: number) => padT + ((100 - acc) / 100) * plotH;
+
+  const trainPath = GROK_WD1.map(
+    ([st, tr], i) => `${i === 0 ? "M" : "L"} ${sx(st).toFixed(1)} ${sy(tr).toFixed(1)}`
+  ).join(" ");
+
+  const valWd1Path = GROK_WD1.map(
+    ([st, , va], i) => `${i === 0 ? "M" : "L"} ${sx(st).toFixed(1)} ${sy(va).toFixed(1)}`
+  ).join(" ");
+
+  const valWd0Path = GROK_WD0_VAL.map(
+    ([st, va], i) => `${i === 0 ? "M" : "L"} ${sx(st).toFixed(1)} ${sy(va).toFixed(1)}`
+  ).join(" ");
+
+  const yTicks = [0, 25, 50, 75, 100];
+  const xTicks = [1, 10, 100, 1000, 8000];
+
+  const handlePointer = (e: PointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const svgX = ((e.clientX - rect.left) / rect.width) * W;
+    if (svgX < padL - 8 || svgX > W - padR + 8) {
+      setHoverIdx(null);
+      return;
+    }
+    const clampedX = Math.max(padL, Math.min(W - padR, svgX));
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < GROK_WD1.length; i++) {
+      const dist = Math.abs(sx(GROK_WD1[i][0]) - clampedX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    setHoverIdx(bestIdx);
+  };
+
+  const active = hoverIdx !== null ? GROK_WD1[hoverIdx] : null;
+  const activeWd0 = hoverIdx !== null ? GROK_WD0_VAL[hoverIdx][1] : null;
+  const hx = active ? sx(active[0]) : 0;
+  const hyTrain = active ? sy(active[1]) : 0;
+  const hyVal1 = active ? sy(active[2]) : 0;
+  const hyVal0 = activeWd0 !== null ? sy(activeWd0) : 0;
+  const flipTooltipLeft = active ? hx > padL + plotW * 0.62 : false;
+
+  return (
+    <figure className={`not-prose ${s.figure}`} aria-label="그로킹 실험 학습 정확도 및 검증 정확도 변화">
+      <div className={s.chartCard}>
+        <div className={s.chartHead}>
+          <strong className={s.chartTitle}>나머지 덧셈 그로킹 실험</strong>
+          <div className={s.legend}>
+            <span className={s.legendItem}>
+              <span className={`${s.swatch} ${s.swatchMed}`} />
+              학습 정확도
+            </span>
+            <span className={s.legendItem}>
+              <span className={`${s.swatch} ${s.swatchLarge}`} />
+              검증 (Weight Decay 켬)
+            </span>
+            <span className={s.legendItem}>
+              <span className={`${s.swatchDash} ${s.swatchTrain}`} />
+              검증 (Weight Decay 끔)
+            </span>
+          </div>
+        </div>
+
+        <div className={s.grokCanvasWrap}>
+          <svg
+            className={`${s.chartSvg} ${s.grokInteractive}`}
+            viewBox={`0 0 ${W} ${H}`}
+            role="img"
+            aria-label="학습 정확도가 75스텝에 100%에 도달한 뒤 Weight Decay를 켠 모델의 검증 정확도가 3000스텝 부근에서 급등해 5400스텝에 최고 99.1%에 도달하고, 끈 모델은 8000스텝까지 3.6%에 머무는 그로킹 곡선"
+            onPointerMove={handlePointer}
+            onPointerDown={handlePointer}
+            onPointerLeave={() => setHoverIdx(null)}
+          >
+            {/* Y-axis title */}
+            <text x={padL - 8} y={padT - 10} textAnchor="end" className={s.axisTitle}>
+              정확도
+            </text>
+
+            {/* Horizontal grid + Y labels */}
+            {yTicks.map((t) => {
+              const y = sy(t);
+              return (
+                <g key={t}>
+                  <line x1={padL} y1={y} x2={W - padR} y2={y} className={s.gridLine} />
+                  <text x={padL - 8} y={y + 3.5} textAnchor="end" className={s.axisText}>
+                    {t}%
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Vertical log grid + X labels */}
+            {xTicks.map((st) => {
+              const x = sx(st);
+              return (
+                <g key={st}>
+                  <line x1={x} y1={padT} x2={x} y2={H - padB} className={s.gridLineVert} />
+                  <text
+                    x={x}
+                    y={H - padB + 15}
+                    textAnchor={st === 8000 ? "end" : "middle"}
+                    className={s.axisText}
+                  >
+                    {st.toLocaleString()}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* X-axis title */}
+            <text x={padL + plotW / 2} y={H - 5} textAnchor="middle" className={s.axisTitle}>
+              학습 스텝 (로그 스케일)
+            </text>
+
+            {/* Curves */}
+            <path d={valWd0Path} className={s.lineTrain} />
+            <path d={trainPath} className={s.lineMed} style={{ strokeWidth: 1.8 }} />
+            <path d={valWd1Path} className={s.lineLarge} style={{ strokeWidth: 2.1 }} />
+
+            {/* Interactive crosshair & snapped points */}
+            {active && activeWd0 !== null && (
+              <g pointerEvents="none">
+                <line
+                  x1={hx}
+                  y1={padT}
+                  x2={hx}
+                  y2={H - padB}
+                  className={s.crosshairLine}
+                />
+                <line
+                  x1={padL}
+                  y1={hyVal1}
+                  x2={hx}
+                  y2={hyVal1}
+                  className={s.crosshairH}
+                />
+                <circle cx={hx} cy={hyVal0} r={3.4} className={s.hoverDotMuted} />
+                <circle cx={hx} cy={hyTrain} r={3.8} className={s.hoverDotMed} />
+                <circle cx={hx} cy={hyVal1} r={4.2} className={s.hoverDotLarge} />
+              </g>
+            )}
+          </svg>
+
+          {active && activeWd0 !== null && (
+            <div
+              className={s.grokTooltip}
+              style={{
+                left: `${(hx / W) * 100}%`,
+                transform: flipTooltipLeft
+                  ? "translate(calc(-100% - 10px), 0)"
+                  : "translate(10px, 0)",
+              }}
+            >
+              <div className={s.grokTooltipStep}>
+                {active[0].toLocaleString()} 스텝
+              </div>
+              <div className={s.grokTooltipRow}>
+                <span className={s.grokTooltipKey}>
+                  <span className={`${s.swatch} ${s.swatchMed}`} />
+                  학습 정확도
+                </span>
+                <strong className={s.grokTooltipVal}>{active[1].toFixed(1)}%</strong>
+              </div>
+              <div className={s.grokTooltipRow}>
+                <span className={s.grokTooltipKey}>
+                  <span className={`${s.swatch} ${s.swatchLarge}`} />
+                  검증 (WD 켬)
+                </span>
+                <strong className={`${s.grokTooltipVal} ${s.grokValLarge}`}>
+                  {active[2].toFixed(1)}%
+                </strong>
+              </div>
+              <div className={s.grokTooltipRow}>
+                <span className={s.grokTooltipKey}>
+                  <span className={`${s.swatchDash} ${s.swatchTrain}`} />
+                  검증 (WD 끔)
+                </span>
+                <strong className={s.grokTooltipVal}>{activeWd0.toFixed(1)}%</strong>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </figure>
   );

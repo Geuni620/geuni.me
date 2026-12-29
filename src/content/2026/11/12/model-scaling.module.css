@@ -591,3 +591,116 @@
   color: var(--muted-fg);
   line-height: 1.55;
 }
+
+/* Grokking chart accents */
+.grokBand {
+  fill: hsl(var(--foreground) / 0.045);
+}
+
+.grokBandLabel {
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--muted-fg);
+}
+
+.grokMutedLabel {
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--muted-fg);
+}
+
+.axisTitle {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--muted-fg);
+}
+
+.grokCanvasWrap {
+  position: relative;
+}
+
+.grokInteractive {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.crosshairLine {
+  stroke: hsl(var(--foreground) / 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.crosshairH {
+  stroke: hsl(var(--c-attn) / 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.hoverDotMed {
+  fill: var(--bg);
+  stroke: hsl(var(--c-head));
+  stroke-width: 2.2;
+}
+
+.hoverDotLarge {
+  fill: var(--bg);
+  stroke: hsl(var(--c-attn));
+  stroke-width: 2.4;
+}
+
+.hoverDotMuted {
+  fill: var(--bg);
+  stroke: var(--muted-fg);
+  stroke-width: 2;
+}
+
+.grokTooltip {
+  position: absolute;
+  top: 28px;
+  z-index: 5;
+  min-width: 146px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: hsl(var(--background) / 0.94);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 14px hsl(var(--foreground) / 0.08);
+  pointer-events: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grokTooltipStep {
+  margin-bottom: 5px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.grokTooltipRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.6;
+}
+
+.grokTooltipKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-fg);
+}
+
+.grokTooltipVal {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.grokValLarge {
+  color: hsl(var(--c-attn));
+}
