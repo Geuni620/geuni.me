@@ -16,10 +16,10 @@
   "dependencies": {
     "@codesandbox/sandpack-react": "^2.20.0",
     "@codesandbox/sandpack-themes": "^2.0.21",
-    "@next/third-parties": "^15.1.7",
+    "@next/third-parties": "^15.5.31",
     "dayjs": "^1.11.13",
     "lucide-react": "^0.474.0",
-    "next": "^15.3.6",
+    "next": "^15.5.31",
     "react": "^19.0.3",
     "react-dom": "^19.0.3",
     "react-tweet": "^3.3.1",
@@ -29,7 +29,7 @@
     "@eslint/eslintrc": "^3",
     "@mdx-js/loader": "^3.1.0",
     "@mdx-js/react": "^3.1.0",
-    "@next/mdx": "^15.1.6",
+    "@next/mdx": "^15.5.31",
     "@tailwindcss/typography": "^0.5.16",
     "@types/fs-extra": "^11.0.4",
     "@types/mdx": "^2.0.13",
@@ -39,7 +39,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "eslint": "^9",
-    "eslint-config-next": "15.1.6",
+    "eslint-config-next": "15.5.31",
     "fs-extra": "^11.3.0",
     "glob": "^13.0.0",
     "gray-matter": "^4.0.3",
@@ -53,5 +53,11 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5",
     "unist-util-visit": "^5.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.23",
+      "@tailwindcss/typography>postcss-selector-parser": "^6.1.6"
+    }
   }
 }
